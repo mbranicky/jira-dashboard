@@ -249,3 +249,108 @@ for (const [width, transport] of [
     control('Close issue details').should('be.visible');
   });
 }
+
+for (const [width, transport] of [
+  [1440, 'rest'],
+  [390, 'mcp'],
+  [768, 'twg'],
+] as const) {
+  it(`${transport} observed completion → review a fresh destination and confirm required values`, () => {
+    cy.viewport(width, 820);
+    cy.clock(Date.now(), ['setInterval', 'clearInterval']);
+    stubRpc();
+    const control = (name: string) => cy.get(`[aria-label="${name}"]`);
+    const linkedWorkspace = { workspaceId: 'w', agentId: 'a', projectId: 'dest' };
+    cy.intercept('POST', '/__rpc/board.read', {
+      ...board,
+      issues: [{ ...issue(), linkedWorkspace }],
+    });
+    let finished = false;
+    cy.intercept('GET', '/__paseo/agents/a', (req) =>
+      req.reply({
+        agent: {
+          id: 'a',
+          workspaceId: 'w',
+          status: finished ? 'idle' : 'running',
+          pendingPermissions: [],
+          attentionReason: finished ? 'finished' : null,
+          activeTurn: finished ? null : { turnId: 'turn-1' },
+          updatedAt: '2026-12-06T09:30:00Z',
+        },
+      }),
+    );
+    const operationId = '10000000-0000-4000-8000-000000000001';
+    const review = 'a'.repeat(64);
+    cy.intercept('POST', '/__rpc/issue.transitions.preview', (req) => {
+      expect(req.body.completion).to.include({
+        workspaceId: 'w',
+        agentId: 'a',
+        projectId: 'dest',
+        turnId: 'turn-1',
+      });
+      req.reply({
+        sourceStatusId: '1',
+        completionOperationId: operationId,
+        options: [
+          {
+            id: '4',
+            name: 'Resolve',
+            column: 'DONE',
+            statusId: '3',
+            statusName: 'Done',
+            review,
+            required: ['Reason'],
+            fields: [{ id: 'reason', name: 'Reason', required: true, kind: 'text', choices: [] }],
+          },
+        ],
+      });
+    }).as('review');
+    cy.intercept('POST', '/__rpc/issue.transitions.apply', (req) => {
+      expect(req.body).to.include({
+        operationId,
+        sourceStatusId: '1',
+        transitionId: '4',
+        statusId: '3',
+        review,
+      });
+      expect(req.body.fields).to.deep.equal({ reason: 'Inspected' });
+      req.reply({
+        operation: {
+          id: operationId,
+          issueKey: 'TEST-1',
+          kind: 'move',
+          state: 'confirmed',
+          createdAt: 1,
+          updatedAt: 2,
+        },
+      });
+    }).as('apply');
+    mount(
+      <Harness
+        transport={transport}
+        twgWrites
+        mcpWrites
+        mappingItems={[
+          { jiraProjectKey: 'TEST', paseoProjectId: 'dest', reviewOnCompletion: true },
+        ]}
+      />,
+    );
+    cy.get('[data-testid="workspace-activity"]').should('contain', 'Agent working');
+    control('Attention inbox').click();
+    cy.contains('No work needs your attention').should('be.visible');
+    cy.then(() => {
+      finished = true;
+    });
+    cy.tick(15000);
+    control('Review status').click();
+    cy.wait('@review');
+    control('Confirm Jira transition').should('have.attr', 'aria-disabled', 'true');
+    control('Resolve → Done').click();
+    control('Confirm Jira transition').should('have.attr', 'aria-disabled', 'true');
+    control('Reason').type('Inspected');
+    cy.get('@apply.all').should('have.length', 0);
+    control('Confirm Jira transition').click();
+    cy.wait('@apply');
+    control('Review status').should('not.exist');
+  });
+}
