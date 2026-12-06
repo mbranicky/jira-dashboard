@@ -189,22 +189,31 @@ for (const [width, transport] of [
         },
       }),
     ).as('input');
-    for (const [id, workspaceId, status, attentionReason] of [
-      ['b', 'qa', 'error', 'error'],
-      ['c', 'review', 'idle', 'finished'],
-    ]) {
-      cy.intercept('GET', `/__paseo/agents/${id}`, {
+    let failed = true;
+    cy.intercept('GET', '/__paseo/agents/b', (req) =>
+      req.reply({
         agent: {
-          id,
-          workspaceId,
-          status,
-          attentionReason,
+          id: 'b',
+          workspaceId: 'qa',
+          status: failed ? 'error' : 'idle',
+          attentionReason: failed ? 'error' : null,
           pendingPermissions: [],
-          requiresAttention: true,
+          requiresAttention: failed,
           updatedAt: activityAt,
         },
-      });
-    }
+      }),
+    );
+    cy.intercept('GET', '/__paseo/agents/c', {
+      agent: {
+        id: 'c',
+        workspaceId: 'review',
+        status: 'idle',
+        attentionReason: 'finished',
+        pendingPermissions: [],
+        requiresAttention: true,
+        updatedAt: activityAt,
+      },
+    });
     const openWorkspace = cy.stub().as('workspace');
     mount(<Harness transport={transport} navigation={{ openWorkspace }} />);
     const control = (name: string) => cy.get(`[aria-label="${name}"]`);
@@ -232,8 +241,13 @@ for (const [width, transport] of [
     dialog().should('not.contain', 'Needs input');
     control('Close Attention inbox').click();
     control('Attention inbox').click();
+    // Wait for the full multi-workspace poll to render before advancing the next interval.
+    cy.then(() => {
+      failed = false;
+    });
     cy.tick(15000);
     cy.wait('@input');
+    dialog().should('not.contain', 'Failed · 1');
     dialog().should('not.contain', 'Needs input');
     cy.then(() => {
       activityAt = '2026-12-06T09:20:00Z';
