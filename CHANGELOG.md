@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.1
+
+- Restore Jira operations on Windows by resolving the daemon’s receipt directory through `paseo.cmd`. Windows launch coverage now uses a temporary CLI fixture.
+- Show story points and additional read-only Jira fields in dashboard details and the workspace Jira tab. Open the parent issue directly from its key.
+- Clear finished entries from Jira operations while retaining pending changes and outcomes awaiting review.
+- Place the Attention Inbox review and dismiss actions together, and remove redundant tooltips from external-link icons.
+
 ## 2.0.0
 
 - Review assigned issues in the Attention inbox. Mappings can opt into a Jira status review after an agent finishes.

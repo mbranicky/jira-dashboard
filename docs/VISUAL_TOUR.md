@@ -28,6 +28,10 @@ The resizable details panel sits beside the columns. Search, sprint and board se
 
 ![Docked issue details beneath the full-width toolbar](../assets/details.png)
 
+The Jira fields panel shows story points, version information and time estimates. Select the parent key to open that issue in Jira.
+
+![Jira fields with a story point estimate and inline parent link](../assets/issue-fields.png)
+
 When a successful refresh removes the selected issue from the board, the expanded panel shows **Nothing selected**. Selecting another card fills it again. Search filters and failed refreshes do not clear the selection.
 
 ![Empty expanded details panel after the selected issue leaves the board](../assets/empty-selection.png)
