@@ -227,23 +227,35 @@ export function CompletionReview({
           <Text style={{ fontSize: 12, color: theme.colors.foregroundMuted }}>
             {describeMove(move).detail}
           </Text>
-          <Action
-            theme={theme}
-            label="Confirm Jira transition"
-            primary
-            disabled={busy || describeMove(move).state !== 'Ready'}
-            onPress={() => void confirm()}
-          />
         </>
-      ) : submitted ? null : (
-        <Action theme={theme} label="Review status" disabled={busy} onPress={() => void review()} />
-      )}
+      ) : null}
       {message ? (
         <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.foregroundMuted }}>
           {message}
         </Text>
       ) : null}
-      <Action theme={theme} label="Dismiss" disabled={busy} onPress={onDismiss} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+        {!readOnly && move ? (
+          <Action
+            theme={theme}
+            label="Confirm Jira transition"
+            dense
+            primary
+            disabled={busy || describeMove(move).state !== 'Ready'}
+            onPress={() => void confirm()}
+          />
+        ) : !readOnly && !submitted ? (
+          <Action
+            dense
+            primary
+            theme={theme}
+            label="Review status"
+            disabled={busy}
+            onPress={() => void review()}
+          />
+        ) : null}
+        <Action dense theme={theme} label="Dismiss" disabled={busy} onPress={onDismiss} />
+      </View>
     </View>
   );
 }

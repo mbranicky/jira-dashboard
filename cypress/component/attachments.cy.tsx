@@ -124,12 +124,13 @@ it('attachment icons show compact tooltips on keyboard focus', () => {
   for (const [label, text] of [
     ['Preview image', 'Preview image'],
     ['Download attachment', 'Download attachment'],
-    ['Open image in browser (in-app fallback)', 'Open in browser'],
   ]) {
     button(label).scrollIntoView().focus();
     cy.contains(text).should('be.visible');
     button(label).blur();
   }
+  button('Open image in browser (in-app fallback)').scrollIntoView().focus();
+  cy.contains('Open in browser').should('not.exist');
 });
 
 for (const transport of ['mcp', 'twg'] as const)
