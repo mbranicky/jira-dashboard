@@ -352,7 +352,6 @@ export function BoardMoves({
         theme={theme}
         role="link"
         label={`Open ${key} in Jira`}
-        tooltip="Open in Jira"
         icon="ExternalLink"
         onPress={() => void openExternal(site + '/browse/' + key)}
       />

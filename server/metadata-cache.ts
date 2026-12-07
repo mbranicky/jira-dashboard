@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 export function metadataTtl(url: string) {
   const path = new URL(url).pathname;
   if (path.endsWith('/_edge/tenant_info')) return 24 * 60 * 60 * 1000;
-  if (/\/rest\/api\/3\/status$/.test(path)) return 60 * 60 * 1000;
+  if (/\/rest\/api\/3\/(status|field)$/.test(path)) return 60 * 60 * 1000;
   if (/\/rest\/api\/3\/myself$/.test(path)) return 60 * 60 * 1000;
   if (/\/rest\/agile\/1\.0\/board\/\d+\/configuration$/.test(path)) return 10 * 60 * 1000;
   return 0;

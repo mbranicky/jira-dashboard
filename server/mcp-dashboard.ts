@@ -1,3 +1,4 @@
+import { boardPointsField } from './detail-fields';
 import { z } from 'zod';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { boardSchema, type Board } from '../shared/contracts';
@@ -10,6 +11,7 @@ export interface McpBoardReader {
   readBoardTool(name: McpBoardTool, args: Record<string, unknown>): Promise<unknown>;
 }
 const configSchema = z.object({
+  estimation: z.unknown().optional(),
   id: z.number().int().positive(),
   name: z.string().min(1),
   columnConfig: z.object({
@@ -193,6 +195,7 @@ export function createMcpDashboard(
       site,
       boardId: id,
       name: configuration.value.name,
+      pointsField: boardPointsField(configuration.value),
       checkedAt: new Date(now()).toISOString(),
       user: { displayName: binding.displayName },
       columns,

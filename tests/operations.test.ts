@@ -496,3 +496,45 @@ test('worklog ambiguity survives restart until a correlated Jira entry is found'
   assert.equal((await next.wait(scope, identical.id)).resultId, '124');
   await next.close();
 });
+
+test('clearing log history survives restart and preserves unresolved and other-account receipts', async () => {
+  const local = request(),
+    unknown = request('TEST-2'),
+    other = request('TEST-3');
+  const store = memory({
+    version: 1,
+    pauses: {},
+    receipts: [
+      { ...local, scope, fingerprint: 'local', state: 'confirmed', createdAt: 1, updatedAt: 2 },
+      { ...unknown, scope, fingerprint: 'unknown', state: 'unknown', createdAt: 1, updatedAt: 2 },
+      {
+        ...other,
+        scope: { ...scope, accountId: 'bob' },
+        fingerprint: 'other',
+        state: 'failed',
+        createdAt: 1,
+        updatedAt: 2,
+      },
+    ],
+  });
+  const queue = createOperations(store, () => 10);
+  const scopeKey = (await queue.list(scope)).scopeKey!;
+  await assert.rejects(queue.clearLog(scope, 'stale', [local.id]), /Connection changed/);
+  assert.deepEqual(await queue.clearLog(scope, scopeKey, [local.id, unknown.id, other.id]), [
+    local.id,
+  ]);
+  await queue.close();
+  const reopened = createOperations(store, () => 20);
+  assert.deepEqual(
+    (await reopened.list(scope)).receipts.map((r) => [r.id, !!r.logCleared]),
+    [
+      [local.id, true],
+      [unknown.id, false],
+    ],
+  );
+  assert.equal(
+    (await reopened.list({ ...scope, accountId: 'bob' })).receipts[0].logCleared,
+    undefined,
+  );
+  await reopened.close();
+});

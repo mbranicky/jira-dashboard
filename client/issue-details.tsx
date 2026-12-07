@@ -46,6 +46,7 @@ export function IssueDetails({
   readOnly = false,
   connectionRevision = '',
   issue,
+  site,
   sprintId,
   theme,
   onClose,
@@ -78,6 +79,7 @@ export function IssueDetails({
   onStarted: () => void;
   hostId: string;
   issue: Issue;
+  site: string;
   sprintId: number;
   theme: PluginScreenProps['theme'];
   onClose: () => void;
@@ -249,7 +251,7 @@ export function IssueDetails({
               <Text style={{ color: c.foreground, fontSize: 16, fontWeight: '400' }}>
                 Jira fields
               </Text>
-              <IssueFields issue={issue} details={query.data} theme={theme} />
+              <IssueFields site={site} issue={issue} details={query.data} theme={theme} />
             </>
           ) : (
             <FieldEditor
@@ -259,7 +261,7 @@ export function IssueDetails({
               revision={connectionRevision}
               theme={theme}
             >
-              <IssueFields issue={issue} details={query.data} theme={theme} />
+              <IssueFields site={site} issue={issue} details={query.data} theme={theme} />
             </FieldEditor>
           )}
         </View>

@@ -1,4 +1,6 @@
+import { boardPointsField } from './detail-fields';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
+import type { McpBoardReader } from './mcp-dashboard';
 import type { McpBinding } from './mcp-binding';
 import { readWorkspaceIssueByKey } from './jira';
 export interface McpIssueReader {
@@ -6,7 +8,12 @@ export interface McpIssueReader {
   boardTools(): Promise<Tool[]>;
   readIssueTool(args: Record<string, unknown>): Promise<unknown>;
 }
-export async function readMcpIssue(reader: McpIssueReader, site: string, key: string) {
+export async function readMcpIssue(
+  reader: McpIssueReader & Partial<Pick<McpBoardReader, 'readBoardTool'>>,
+  site: string,
+  key: string,
+  board?: number | { pointsField?: string },
+) {
   if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(key)) throw new Error('Invalid Jira issue key.');
   const binding = reader.verifiedBinding();
   if (binding.siteUrl !== site) throw new Error('MCP site binding does not match.');
@@ -15,6 +22,20 @@ export async function readMcpIssue(reader: McpIssueReader, site: string, key: st
   if (matches.length !== 1)
     throw new Error('MCP issue search is unavailable. Open the issue in Jira.');
   const props = matches[0].inputSchema.properties ?? {};
+  let points = typeof board === 'object' ? board.pointsField : undefined;
+  const configTool = tools.find((t) => t.name === 'getJiraBoardConfig');
+  if (typeof board === 'number' && reader.readBoardTool && configTool) {
+    const idType = (configTool.inputSchema.properties?.boardId as { type?: string } | undefined)
+      ?.type;
+    const value = await reader
+      .readBoardTool('getJiraBoardConfig', {
+        cloudId: binding.cloudId,
+        boardId: idType === 'string' ? String(board) : board,
+      })
+      .catch(() => undefined);
+    const config = value && typeof value === 'object' && 'data' in value ? value.data : value;
+    points = boardPointsField(config);
+  }
   const result = await readWorkspaceIssueByKey(
     async (_path, params) => {
       const fields = String(params?.fields ?? '').split(',');
@@ -32,6 +53,7 @@ export async function readMcpIssue(reader: McpIssueReader, site: string, key: st
     },
     site,
     key,
+    points ? [points] : [],
   );
   const after = reader.verifiedBinding();
   if (

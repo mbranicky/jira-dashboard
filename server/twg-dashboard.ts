@@ -62,6 +62,7 @@ export function createTwgDashboard(
             boardId: id,
             name: board.value.name,
             columns: board.value.columns,
+            pointsField: board.value.pointsField,
             user,
             sprints: [],
             selectedSprintId: null,
@@ -114,6 +115,7 @@ export function createTwgDashboard(
           boardId: id,
           name: board.value.name,
           columns: board.value.columns,
+          pointsField: board.value.pointsField,
           user,
           sprints: available,
           selectedSprintId,
@@ -131,17 +133,18 @@ export function createTwgDashboard(
       active.delete(cli);
     }
   }
-  async function issue(config: Connection, key: string) {
+  async function issue(config: Connection, key: string, board?: { pointsField?: string }) {
     const { site } = parseBoardUrl(config.boardUrl);
     const cli = make(config.twgExecutable);
     active.add(cli);
     try {
       await cli.requireProfileSupport();
-      return await decodeTwgIssue(
-        await cli.readIssue({ site, profile: config.twgProfile }, key),
-        site,
-        key,
-      );
+      const target = { site, profile: config.twgProfile };
+      const configuration =
+        board ??
+        (await cli.boardColumns(target, parseBoardUrl(config.boardUrl).id).catch(() => undefined));
+      const points = configuration?.pointsField;
+      return await decodeTwgIssue(await cli.readIssue(target, key, points), site, key, points);
     } catch (error) {
       if (error instanceof TwgFailure && error.kind === 'not-found') return null;
       throw error;

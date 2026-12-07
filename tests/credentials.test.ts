@@ -225,3 +225,37 @@ test('reviewed Jira-only transition dispatches once through the adapter', async 
     assert.equal(writes, 1);
   });
 });
+
+test('sprint details discover site-specific story points and preserve zero and read-only metadata', async () => {
+  await fixture(async (envPath) => {
+    const fetcher: typeof fetch = async (input) => {
+      const url = new URL(String(input));
+      if (url.pathname.endsWith('tenant_info')) return Response.json({ cloudId });
+      if (url.pathname.endsWith('configuration'))
+        return Response.json({ estimation: { type: 'issueCount' } });
+      if (url.pathname.endsWith('/field'))
+        return Response.json([{ id: 'customfield_17511', name: 'Story point estimate' }]);
+      assert.ok(url.searchParams.get('fields')?.split(',').includes('customfield_17511'));
+      return Response.json({
+        issues: [
+          {
+            fields: {
+              customfield_17511: 0,
+              components: [{ name: 'Editor' }],
+              timetracking: { remainingEstimate: '2h' },
+            },
+          },
+        ],
+      });
+    };
+    const api = await issueSession(
+      { boardUrl: 'https://fixture.atlassian.net/boards/1', envPath, refreshSeconds: 60 },
+      'DEMO-1',
+      fetcher,
+    );
+    const details = await api.details(7);
+    assert.equal(details.storyPoints, 0);
+    assert.deepEqual(details.components, ['Editor']);
+    assert.equal(details.remainingEstimate, '2h');
+  });
+});

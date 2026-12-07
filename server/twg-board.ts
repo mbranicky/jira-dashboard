@@ -9,6 +9,7 @@ export const twgBoardSnapshot = z.object({
   name: z.string().min(1),
   user: z.object({ accountId: z.string().min(1), displayName: z.string() }),
   columns: boardSchema.shape.columns,
+  pointsField: boardSchema.shape.pointsField,
   sprints: boardSchema.shape.sprints,
   selectedSprintId: z.number().int().positive().nullable(),
   issues: z.array(issueSchema.extend({ assigneeAccountId: z.string().nullable() })),

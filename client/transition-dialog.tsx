@@ -322,7 +322,6 @@ export function TransitionDialog({
                   theme={theme}
                   role="link"
                   label={`Open ${issueKey} in Jira`}
-                  tooltip="Open in Jira"
                   icon="ExternalLink"
                   onPress={() => void openExternal(site + '/browse/' + issueKey)}
                 />

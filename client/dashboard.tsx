@@ -1524,6 +1524,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
           preferences.status === 'ready' &&
           availableWidth > 0 ? (
             <IssueDetails
+              site={selected.site}
               activity={
                 currentIssue.linkedWorkspace
                   ? activity.data?.[activityKey(currentIssue.linkedWorkspace)]

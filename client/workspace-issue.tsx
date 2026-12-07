@@ -198,7 +198,12 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
                   <Text style={{ color: c.foreground, fontWeight: '400', fontSize: 14 }}>
                     Jira fields
                   </Text>
-                  <IssueFields issue={data.issue} details={data.details} theme={theme} />
+                  <IssueFields
+                    site={data.site}
+                    issue={data.issue}
+                    details={data.details}
+                    theme={theme}
+                  />
                 </>
               ) : (
                 <FieldEditor
@@ -208,7 +213,12 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
                   revision={revision}
                   theme={theme}
                 >
-                  <IssueFields issue={data.issue} details={data.details} theme={theme} />
+                  <IssueFields
+                    site={data.site}
+                    issue={data.issue}
+                    details={data.details}
+                    theme={theme}
+                  />
                 </FieldEditor>
               )}
             </View>

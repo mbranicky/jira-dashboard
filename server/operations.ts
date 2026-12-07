@@ -414,6 +414,22 @@ export function createOperations(storage: ReceiptStorage, now = Date.now) {
       return publicReceipt(r);
     });
   }
+  async function clearLog(scope: OperationScope, scopeKey: string, ids: string[]) {
+    if (hash(scope) !== scopeKey) throw Error('Connection changed. Refresh the operations log.');
+    return transaction((next) => {
+      const cleared = new Set(ids);
+      for (const receipt of next.receipts) {
+        if (!cleared.has(receipt.id)) continue;
+        if (connectionKey(receipt.scope) !== connectionKey(scope) || unresolvedOperation(receipt)) {
+          cleared.delete(receipt.id);
+          continue;
+        }
+        // Keep the receipt for duplicate detection and board reconciliation.
+        receipt.logCleared = true;
+      }
+      return [...cleared];
+    });
+  }
   async function resume(scope: OperationScope) {
     await transaction((next) => {
       const key = connectionKey(scope),
@@ -467,6 +483,7 @@ export function createOperations(storage: ReceiptStorage, now = Date.now) {
     review,
     recover,
     resume,
+    clearLog,
     read,
     observeBoard,
     failure,

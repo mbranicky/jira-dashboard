@@ -17,7 +17,7 @@ for (const width of [1440, 390])
     cy.contains('Attachment').should('be.visible');
     cy.contains('[Attachment — open in Jira]').should('not.exist');
     cy.get('[aria-label="Open attachment in Jira"]').focus();
-    cy.contains('Open in Jira').should('be.visible');
+    cy.contains('Open in Jira').should('not.exist');
     cy.get('[aria-label="Open attachment in Jira"]').click();
     cy.get('@open').should('have.been.calledOnce');
   });
