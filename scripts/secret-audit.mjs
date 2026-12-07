@@ -67,6 +67,7 @@ try {
       'assets/bulk-review.png': '4ff0fabd20b182f7d238c002262cbefc44cba22b023cd8d90df10bd85ac3b92a',
       'assets/attention-inbox.png':
         '1bb27d426243b8891a00b92e87657407e9389731c282b5835f950c6049f3d0a4',
+      'assets/issue-fields.png': '991ed3cc12a01667ac73c408f9c69038f4cbfd0e8bbcb62d69a6d87415dc38ec',
       'assets/worklog-review.png':
         '5c969f23a978e2c93bb7fc696b17dc9fb6e14bb833645f83f59be2ffe6a07c25',
       'assets/icon.png': '2c809a274cf8d89f5587f97f60b3e4f0315bd52ccadae777c9856d066e50e677',

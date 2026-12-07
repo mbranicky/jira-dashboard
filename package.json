@@ -1,6 +1,6 @@
 {
   "name": "paseo-jira-sprint-workspace",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "type": "module",
   "scripts": {
     "prototype": "node prototype/connect.mjs",
@@ -62,7 +62,8 @@
     "assets/agent-states.png",
     "assets/attention-inbox.png",
     "assets/bulk-review.png",
-    "assets/worklog-review.png"
+    "assets/worklog-review.png",
+    "assets/issue-fields.png"
   ],
   "devDependencies": {
     "@cypress/vite-dev-server": "^8.0.0",
