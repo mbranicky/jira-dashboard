@@ -356,8 +356,18 @@ for (const [width, transport] of [
       finished = true;
     });
     cy.tick(15000);
+    const expectSharedRow = (label: string) =>
+      control(label).should(($action) => {
+        const dismiss = $action.parent().find('[aria-label="Dismiss"]')[0];
+        expect(dismiss).to.exist;
+        expect(
+          Math.abs($action[0].getBoundingClientRect().top - dismiss.getBoundingClientRect().top),
+        ).to.be.lessThan(2);
+      });
+    expectSharedRow('Review status');
     control('Review status').click();
     cy.wait('@review');
+    expectSharedRow('Confirm Jira transition');
     control('Confirm Jira transition').should('have.attr', 'aria-disabled', 'true');
     control('Resolve → Done').click();
     control('Confirm Jira transition').should('have.attr', 'aria-disabled', 'true');

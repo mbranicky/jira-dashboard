@@ -42,6 +42,7 @@ export const operationReceipt = z.object({
   resultId: z.string().optional(),
   fieldMatch: z.boolean().optional(),
   reviewedAt: z.number().optional(),
+  logCleared: z.boolean().optional(),
   observation: z.object({ statusId: z.string(), at: z.number() }).optional(),
   boardObservedAt: z.number().optional(),
 });
@@ -59,6 +60,11 @@ export const readOperations = defineRpc({
   name: 'operations.list',
   input: context,
   output: operationFeed,
+});
+export const clearOperationLog = defineRpc({
+  name: 'operations.clear-log',
+  input: context.extend({ scopeKey: z.string(), ids: z.array(z.string().uuid()).max(1000) }),
+  output: z.array(z.string().uuid()),
 });
 export const cancelOperation = defineRpc({
   name: 'operations.cancel',

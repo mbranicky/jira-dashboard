@@ -1,3 +1,4 @@
+import { workspaceFields } from './detail-fields';
 import { TwgFailure, failureFromOutput } from './twg-errors';
 import { parseTwgOutput } from './twg-output';
 import { twgTarget } from '../shared/twg';
@@ -166,7 +167,7 @@ export class TwgConnection {
     ]);
     return decodeTwgColumns(result, boardId);
   }
-  readIssue(target: { site: string; profile: string }, key: string) {
+  readIssue(target: { site: string; profile: string }, key: string, points?: string) {
     const value = twgTarget.parse(target);
     if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(key)) throw new Error('Invalid Jira issue key.');
     return this.json([
@@ -176,7 +177,7 @@ export class TwgConnection {
       key,
       '--strict',
       '--fields',
-      'summary,status,issuetype,priority,project,parent,fixVersions,labels,description,assignee,reporter,duedate,created,updated,issuelinks,subtasks',
+      points ? workspaceFields + ',' + points : workspaceFields,
       '--site',
       new URL(value.site).hostname,
       '--profile',

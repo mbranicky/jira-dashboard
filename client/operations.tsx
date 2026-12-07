@@ -7,6 +7,7 @@ import { connection } from '../shared/contracts';
 import {
   readOperations,
   cancelOperation,
+  clearOperationLog,
   reconcileOperation,
   reviewOperation,
   recoverOperation,
@@ -33,6 +34,7 @@ type ContextValue = {
   reconcile: (id: string) => Promise<void>;
   review: (id: string) => Promise<void>;
   resume: () => Promise<void>;
+  clearLog: (ids: string[]) => Promise<void>;
 };
 const Context = createContext<ContextValue>({
   feed: empty,
@@ -43,6 +45,7 @@ const Context = createContext<ContextValue>({
   reconcile: async () => {},
   review: async () => {},
   resume: async () => {},
+  clearLog: async () => {},
 });
 export const operationId = () =>
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -55,6 +58,7 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
   const revision = settings.status === 'ready' ? settings.revision : '';
   const read = useRpc(readOperations),
     cancel = useRpc(cancelOperation),
+    clear = useRpc(clearOperationLog),
     reconcile = useRpc(reconcileOperation),
     review = useRpc(reviewOperation),
     recover = useRpc(recoverOperation),
@@ -81,7 +85,7 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
           (r.updatedAt >= old.updatedAt &&
             !(old.updatedAt === 0 && old.state === 'confirmed' && pendingOperation(r)))
         )
-          records.set(r.id, r);
+          records.set(r.id, old?.logCleared ? { ...r, logCleared: true } : r);
       }
       return { ...fresh, receipts: [...records.values()] };
     },
@@ -109,7 +113,12 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
   const record = (r: OperationReceipt) =>
     cache.setQueryData<OperationFeed>(key, (old) => ({
       ...(old ?? empty),
-      receipts: [...(old?.receipts ?? []).filter((previous) => previous.id !== r.id), r],
+      receipts: [
+        ...(old?.receipts ?? []).filter((previous) => previous.id !== r.id),
+        old?.receipts.some((previous) => previous.id === r.id && previous.logCleared)
+          ? { ...r, logCleared: true }
+          : r,
+      ],
     }));
   const refresh = () => {
     void query.refetch();
@@ -136,6 +145,22 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
         review: async (id) => {
           await ensure(id);
           record(await review({ revision, id }));
+        },
+        clearLog: async (ids) => {
+          const scopeKey = query.data?.scopeKey;
+          if (!scopeKey) throw Error('Refresh the operations log and try again.');
+          const cleared = new Set(await clear({ revision, scopeKey, ids }));
+          await cache.cancelQueries({ queryKey: key, exact: true }, { revert: false });
+          cache.setQueryData<OperationFeed>(key, (old) =>
+            old?.scopeKey === scopeKey
+              ? {
+                  ...old,
+                  receipts: old.receipts.map((r) =>
+                    cleared.has(r.id) ? { ...r, logCleared: true } : r,
+                  ),
+                }
+              : old,
+          );
         },
         resume: async () => {
           await resume({ revision });
@@ -333,9 +358,10 @@ export function OperationsMenu({ theme, site }: { theme: SettingsTheme; site: st
   const ops = useOperations();
   const [open, setOpen] = useState(false),
     [error, setError] = useState(''),
-    [shown, setShown] = useState(30);
+    [shown, setShown] = useState(30),
+    [clearing, setClearing] = useState(false);
   const rows = ops.feed.receipts
-      .slice()
+      .filter((r) => !r.logCleared || unresolvedOperation(r))
       .sort(
         (a, b) =>
           Number(unresolvedOperation(b)) - Number(unresolvedOperation(a)) ||
@@ -364,9 +390,35 @@ export function OperationsMenu({ theme, site }: { theme: SettingsTheme; site: st
         />
       )}
     >
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 18 }}>
-        Recent changes on this connection.
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Text
+          style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 18 }}
+        >
+          Recent changes on this connection.
+        </Text>
+        <IconAction
+          dense
+          theme={theme}
+          icon="Trash2"
+          label="Clear log"
+          tooltip={false}
+          disabled={clearing || !ops.feed.scopeKey || rows.length === active}
+          onPress={async () => {
+            setClearing(true);
+            setError('');
+            try {
+              const ids = rows.filter((r) => !unresolvedOperation(r)).map((r) => r.id);
+              for (let start = 0; start < ids.length; start += 1000)
+                await ops.clearLog(ids.slice(start, start + 1000));
+              setShown(30);
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'Could not clear the log.');
+            } finally {
+              setClearing(false);
+            }
+          }}
+        />
+      </View>
       {ops.feed.pause ? (
         <View style={{ gap: 6 }}>
           <Text style={{ color: theme.colors.statusWarning, fontSize: 12 }}>
@@ -430,7 +482,6 @@ export function OperationsMenu({ theme, site }: { theme: SettingsTheme; site: st
                   theme={theme}
                   role="link"
                   label={`Open ${receipt.issueKey} in Jira`}
-                  tooltip="Open in Jira"
                   icon="ExternalLink"
                   onPress={() => void openExternal(`${site}/browse/${receipt.issueKey}`)}
                 />

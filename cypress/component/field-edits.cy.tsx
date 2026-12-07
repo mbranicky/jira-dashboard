@@ -1,5 +1,5 @@
 import { mount } from 'cypress/react';
-import { Harness, stubRpc, board } from '../support/harness';
+import { Harness, stubRpc, board, details } from '../support/harness';
 const review = 'a'.repeat(64),
   summary = {
     id: 'summary',
@@ -11,6 +11,35 @@ const review = 'a'.repeat(64),
   };
 const button = (name: string) => cy.contains('[role="button"]', name);
 describe('Edit issue fields', () => {
+  for (const width of [390, 1280]) {
+    it('shows estimates and additional read-only fields at ' + width + 'px', () => {
+      cy.viewport(width, 820);
+      stubRpc();
+      cy.intercept('POST', '/__rpc/issue.details', {
+        ...details,
+        storyPoints: 0,
+        components: ['Engine', 'Renderer'],
+        affectsVersions: ['1.9'],
+        remainingEstimate: '2h',
+        resolution: 'Done',
+      });
+      mount(<Harness />);
+      cy.get('[aria-label^="Open details for TEST-1:"]').click();
+      cy.contains('Story points')
+        .parent()
+        .scrollIntoView()
+        .should('be.visible')
+        .and('contain.text', '0');
+      cy.get('[role="link"][aria-label="Open parent TEST-100 in Jira"]')
+        .should('be.visible')
+        .click();
+      cy.contains('Could not open the parent issue in Jira.').should('exist');
+      cy.contains('Components').parent().should('contain.text', 'Engine, Renderer');
+      cy.contains('Affects versions').parent().should('contain.text', '1.9');
+      cy.contains('Remaining estimate').parent().should('contain.text', '2h');
+      cy.contains('Resolution').parent().should('contain.text', 'Done');
+    });
+  }
   for (const [index, transport] of (['rest', 'mcp', 'twg'] as const).entries()) {
     it(transport + ' saves only changed fields and refreshes the issue', () => {
       cy.viewport(index === 1 ? 390 : 1280, 800);

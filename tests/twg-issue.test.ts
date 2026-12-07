@@ -65,3 +65,27 @@ test('issue reads bind the profile/site, request only details, and reject invali
   assert.equal(calls.length, 1);
   cli.close();
 });
+
+test('TWG requests and displays the board-specific point estimate without enabling edits', async () => {
+  const cli = new TwgConnection('twg', async ({ args }) => {
+    assert.ok(args[args.indexOf('--fields') + 1].split(',').includes('customfield_17111'));
+    const raw = fixture();
+    return JSON.stringify({
+      ...raw,
+      data: raw.data.map((row) => ({ ...row, customfield_17111: 8, versions: [{ name: '2.0' }] })),
+    });
+  });
+  const site = 'https://example.atlassian.net';
+  try {
+    const issue = await decodeTwgIssue(
+      await cli.readIssue({ site, profile: 'work' }, 'TEST-1', 'customfield_17111'),
+      site,
+      'TEST-1',
+      'customfield_17111',
+    );
+    assert.equal(issue?.details.storyPoints, 8);
+    assert.deepEqual(issue?.details.affectsVersions, ['2.0']);
+  } finally {
+    cli.close();
+  }
+});

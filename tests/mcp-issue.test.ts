@@ -85,3 +85,34 @@ test('account changes during lookup reject the result', async () => {
   f.reader.verifiedBinding = () => ({ ...binding, accountId: count++ ? 'other' : 'user' });
   await assert.rejects(readMcpIssue(f.reader, site, 'TEST-1'), /account or site changed/);
 });
+
+test('MCP requests the configured story point field and distinguishes unset from unavailable', async () => {
+  for (const [fields, expected] of [
+    [{ customfield_17001: null }, null],
+    [{}, undefined],
+    [{ customfield_17001: 3.5 }, 3.5],
+  ] as const) {
+    const f = fixture([{ ...issue, fields: { ...issue.fields, ...fields } }]);
+    const tools = await f.reader.boardTools();
+    const reader = {
+      ...f.reader,
+      boardTools: async () => [
+        ...tools,
+        {
+          name: 'getJiraBoardConfig',
+          inputSchema: { type: 'object' as const, properties: { boardId: { type: 'string' } } },
+        },
+      ],
+      readBoardTool: async (_: string, args: Record<string, unknown>) => {
+        assert.equal(args.boardId, '42');
+        return {
+          data: {
+            estimation: { field: { fieldId: 'customfield_17001', displayName: 'Story Points' } },
+          },
+        };
+      },
+    };
+    assert.equal((await readMcpIssue(reader, site, 'TEST-1', 42))?.details.storyPoints, expected);
+    assert.ok((f.calls[0].fields as string[]).includes('customfield_17001'));
+  }
+});

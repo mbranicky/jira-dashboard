@@ -17,7 +17,7 @@ const envelope = z.object({
     .optional(),
 });
 /** TWG get flattens Jira fields into each data item. Never render CLI HTML. */
-export async function decodeTwgIssue(value: unknown, site: string, key: string) {
+export async function decodeTwgIssue(value: unknown, site: string, key: string, points?: string) {
   const parsed = envelope.safeParse(value);
   if (!parsed.success) throw new Error('Incomplete or unsupported TWG issue response.');
   const { data, meta } = parsed.data;
@@ -31,6 +31,7 @@ export async function decodeTwgIssue(value: unknown, site: string, key: string) 
       async () => ({ issues: [{ key: returnedKey, fields }] }),
       site,
       key,
+      points ? [points] : [],
     );
   } catch {
     throw new Error('Incomplete or unsupported TWG issue fields.');

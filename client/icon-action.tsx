@@ -6,8 +6,14 @@ import { Icon } from '@getpaseo/plugin/client/ui';
 import { Tooltip } from './tooltip';
 import type { SettingsTheme } from './settings-ui';
 
-// Close, refresh and paired navigation arrows are self-explanatory in their controls.
-const iconsWithoutTooltip = new Set(['X', 'RefreshCw', 'ChevronLeft', 'ChevronRight']);
+// Close, refresh, external links and paired navigation arrows are self-explanatory in their controls.
+const iconsWithoutTooltip = new Set([
+  'X',
+  'RefreshCw',
+  'ChevronLeft',
+  'ChevronRight',
+  'ExternalLink',
+]);
 
 export function IconAction({
   theme,
@@ -35,7 +41,7 @@ export function IconAction({
   compactVisual?: boolean;
   role?: 'button' | 'link';
   expanded?: boolean;
-  tooltip?: string;
+  tooltip?: string | false;
   badge?: number;
 }) {
   const button = useRef<View>(null),
@@ -46,7 +52,7 @@ export function IconAction({
   const [tip, setTip] = useState(false);
   return (
     <View style={{ position: 'relative', flexShrink: 0, zIndex: tip ? 10 : 0 }}>
-      {tip && !disabled && !iconsWithoutTooltip.has(icon) ? (
+      {tip && !disabled && tooltip !== false && !iconsWithoutTooltip.has(icon) ? (
         <Tooltip
           theme={theme}
           text={tooltip ?? label}

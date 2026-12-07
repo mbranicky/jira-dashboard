@@ -466,20 +466,7 @@ function AttachmentAction({
   onPress: () => void;
   disabled: boolean;
 }) {
-  const tooltip =
-    label === 'Open image in browser (in-app fallback)'
-      ? 'Open in browser'
-      : label === 'Open containing issue in Jira'
-        ? 'Open in Jira'
-        : label;
   return (
-    <IconAction
-      theme={theme}
-      tooltip={tooltip}
-      label={label}
-      icon={icon}
-      onPress={onPress}
-      disabled={disabled}
-    />
+    <IconAction theme={theme} label={label} icon={icon} onPress={onPress} disabled={disabled} />
   );
 }

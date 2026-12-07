@@ -169,7 +169,6 @@ function AttachmentReference({
           dense
           role="link"
           label="Open attachment in Jira"
-          tooltip="Open in Jira"
           icon="ExternalLink"
           align="left"
           onPress={onOpen}

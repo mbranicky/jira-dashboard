@@ -1,3 +1,4 @@
+import { boardPointsField, detailFields, workspaceFields, extraIssueFields } from './detail-fields';
 import { normalizeRelationships } from '../shared/relationships';
 import { rejectedResponse } from './operation-errors';
 import { descriptionDocument } from './jira-html';
@@ -79,7 +80,7 @@ export function createReader(
   if (!/^[a-f0-9-]{36}$/i.test(cloudId)) throw new Error('Invalid Jira cloud ID.');
   return async (path: string, query: Record<string, string> = {}) => {
     if (
-      !/^\/rest\/api\/3\/(myself|mypermissions|status|search\/jql)$|^\/rest\/agile\/1\.0\/board\/\d+\/(configuration|sprint)$|^\/rest\/software\/1\.0\/board\/\d+\/sprint\/\d+\/issue$/.test(
+      !/^\/rest\/api\/3\/(field|myself|mypermissions|status|search\/jql)$|^\/rest\/agile\/1\.0\/board\/\d+\/(configuration|sprint)$|^\/rest\/software\/1\.0\/board\/\d+\/sprint\/\d+\/issue$/.test(
         path,
       ) &&
       !/^\/rest\/api\/3\/project\/[A-Z][A-Z0-9_]*\/statuses$/.test(path)
@@ -135,6 +136,19 @@ export function createReader(
   };
 }
 type Read = ReturnType<typeof createReader>;
+async function pointFields(get: Read, boardId: number) {
+  const config = await get(`/rest/agile/1.0/board/${boardId}/configuration`).catch(() => undefined);
+  const configured = boardPointsField(config);
+  if (configured) return [configured];
+  const catalog = await get('/rest/api/3/field').catch(() => undefined);
+  const fields =
+    z.array(z.object({ id: z.string(), name: z.string() })).safeParse(catalog).data ?? [];
+  return fields
+    .filter(
+      (f) => /^customfield_\d+$/.test(f.id) && /^story points?( estimate)?$/i.test(f.name.trim()),
+    )
+    .map((f) => f.id);
+}
 export async function readSprints(get: Read, path: string) {
   const output: z.infer<typeof sprintSchema>[] = [];
   for (let start = 0, page = 0; page < 1000; page++) {
@@ -333,40 +347,17 @@ export async function issueSession(
     async details(sprintId: number) {
       const { id } = parseBoardUrl(config.boardUrl);
       const get = createReader(cloudId, () => loadCredentials(config.envPath), fetcher);
+      const points = await pointFields(get, id);
       const response = z.object({ issues: z.array(z.unknown()) }).parse(
         await get(`/rest/software/1.0/board/${id}/sprint/${sprintId}/issue`, {
           jql: `assignee = currentUser() AND key = "${key}"`,
-          fields: 'description,assignee,reporter,duedate,created,updated,issuelinks,subtasks',
+          fields: [detailFields, ...points].join(','),
           maxResults: '1',
         }),
       );
       if (!response.issues.length)
         throw new Error('Issue details are no longer available in this sprint.');
-      const result = z
-        .object({
-          fields: z.object({
-            issuelinks: z.unknown().optional(),
-            subtasks: z.unknown().optional(),
-            description: z.unknown().optional(),
-            assignee: z.object({ displayName: z.string() }).nullish(),
-            reporter: z.object({ displayName: z.string() }).nullish(),
-            duedate: z.string().nullish(),
-            created: z.string().nullish(),
-            updated: z.string().nullish(),
-          }),
-        })
-        .parse(response.issues[0]);
-      const f = result.fields;
-      return issueDetailsSchema.parse({
-        relationships: normalizeRelationships(f),
-        richDescription: richBlocks(descriptionDocument(f.description)),
-        description: descriptionBlocks(f.description),
-        assignee: f.assignee?.displayName ?? null,
-        reporter: f.reporter?.displayName ?? null,
-        dueDate: f.duedate ?? null,
-        created: f.created ?? null,
-        updated: f.updated ?? null,
-      });
+      return parseIssueDetails(response.issues[0], points);
     },
     async availableTransitions() {
       return z
@@ -512,15 +503,25 @@ export async function fetchWorkspaceIssue(config: Connection, key: string) {
   } catch {
     throw new Error('Cannot resolve this Jira site. Check the connection settings.');
   }
-  return readWorkspaceIssueByKey(createReader(cloudId, auth), site, key);
+  const get = createReader(cloudId, auth);
+  return readWorkspaceIssueByKey(
+    get,
+    site,
+    key,
+    await pointFields(get, parseBoardUrl(config.boardUrl).id),
+  );
 }
-export async function readWorkspaceIssueByKey(get: Read, site: string, key: string) {
+export async function readWorkspaceIssueByKey(
+  get: Read,
+  site: string,
+  key: string,
+  points: string[] = [],
+) {
   if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(key)) throw new Error('Invalid Jira issue key.');
   const data = z.object({ issues: z.array(z.unknown()) }).parse(
     await get('/rest/api/3/search/jql', {
       jql: `key = "${key}"`,
-      fields:
-        'summary,status,issuetype,priority,project,parent,fixVersions,labels,description,assignee,reporter,duedate,created,updated,issuelinks,subtasks',
+      fields: [workspaceFields, ...points].join(','),
       maxResults: '2',
     }),
   );
@@ -528,20 +529,6 @@ export async function readWorkspaceIssueByKey(get: Read, site: string, key: stri
   if (data.issues.length !== 1) throw new Error('Jira returned an ambiguous issue match.');
   const raw = rawIssue.parse(data.issues[0]);
   const f = raw.fields;
-  const extra = z
-    .object({
-      fields: z.object({
-        issuelinks: z.unknown().optional(),
-        subtasks: z.unknown().optional(),
-        description: z.unknown().optional(),
-        assignee: z.object({ displayName: z.string() }).nullish(),
-        reporter: z.object({ displayName: z.string() }).nullish(),
-        duedate: z.string().nullish(),
-        created: z.string().nullish(),
-        updated: z.string().nullish(),
-      }),
-    })
-    .parse(data.issues[0]).fields;
   return {
     site,
     issue: issueSchema.parse({
@@ -557,17 +544,38 @@ export async function readWorkspaceIssueByKey(get: Read, site: string, key: stri
       fixVersions: f.fixVersions?.map((v) => v.name) ?? [],
       labels: f.labels ?? [],
     }),
-    details: issueDetailsSchema.parse({
-      relationships: normalizeRelationships(extra),
-      richDescription: richBlocks(descriptionDocument(extra.description)),
-      description: descriptionBlocks(extra.description),
-      assignee: extra.assignee?.displayName ?? null,
-      reporter: extra.reporter?.displayName ?? null,
-      dueDate: extra.duedate ?? null,
-      created: extra.created ?? null,
-      updated: extra.updated ?? null,
-    }),
+    details: parseIssueDetails(data.issues[0], points),
   };
+}
+
+function parseIssueDetails(item: unknown, points: string[]) {
+  const fields = z
+    .object({
+      fields: z
+        .object({
+          issuelinks: z.unknown().optional(),
+          subtasks: z.unknown().optional(),
+          description: z.unknown().optional(),
+          assignee: z.object({ displayName: z.string() }).nullish(),
+          reporter: z.object({ displayName: z.string() }).nullish(),
+          duedate: z.string().nullish(),
+          created: z.string().nullish(),
+          updated: z.string().nullish(),
+        })
+        .passthrough(),
+    })
+    .parse(item).fields;
+  return issueDetailsSchema.parse({
+    ...extraIssueFields(fields, points),
+    relationships: normalizeRelationships(fields),
+    richDescription: richBlocks(descriptionDocument(fields.description)),
+    description: descriptionBlocks(fields.description),
+    assignee: fields.assignee?.displayName ?? null,
+    reporter: fields.reporter?.displayName ?? null,
+    dueDate: fields.duedate ?? null,
+    created: fields.created ?? null,
+    updated: fields.updated ?? null,
+  });
 }
 
 export function normalizeProjectStatuses(value: unknown) {

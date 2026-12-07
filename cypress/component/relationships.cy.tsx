@@ -25,7 +25,7 @@ for (const transport of ['rest', 'twg', 'mcp'] as const)
     cy.contains('is blocked by').scrollIntoView().should('be.visible');
     cy.contains('Status unavailable').should('be.visible');
     cy.get('[aria-label="Open TEST-3 in Jira"]').should('have.text', '').focus();
-    cy.contains('Open TEST-3 in Jira').should('be.visible');
+    cy.contains('Open TEST-3 in Jira').should('not.exist');
     cy.get('[aria-label="Open TEST-3 in Jira"]').click();
     cy.contains('Could not open related issue in Jira.').should('be.visible');
   });

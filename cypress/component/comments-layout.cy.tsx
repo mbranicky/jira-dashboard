@@ -20,7 +20,7 @@ for (const width of [1440, 390])
       .scrollIntoView()
       .within(() => {
         cy.get('[aria-label="Open comment in Jira"]').focus();
-        cy.contains('Open comment in Jira').should('be.visible');
+        cy.contains('Open comment in Jira').should('not.exist');
         cy.get('[aria-label="Open comment in Jira"]').then(($button) => {
           cy.contains('Author 1').then(($author) =>
             expect(

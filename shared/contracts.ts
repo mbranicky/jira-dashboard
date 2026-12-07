@@ -56,6 +56,10 @@ export const issueSchema = z.object({
   projectKey: z.string(),
 });
 export const boardSchema = z.object({
+  pointsField: z
+    .string()
+    .regex(/^customfield_\d+$/)
+    .optional(),
   workspaceWarning: z.string().optional(),
   site: z.string(),
   boardId: z.number(),
@@ -154,6 +158,14 @@ export const mappingFormSchema = mappingsSchema.superRefine(({ items }, ctx) => 
 });
 
 export const issueDetailsSchema = z.object({
+  storyPoints: z.number().nullable().optional(),
+  components: z.array(z.string()).optional(),
+  affectsVersions: z.array(z.string()).optional(),
+  resolution: z.string().optional(),
+  resolved: z.string().optional(),
+  originalEstimate: z.string().optional(),
+  remainingEstimate: z.string().optional(),
+  timeSpent: z.string().optional(),
   relationships: relationshipsSchema.optional(),
   richDescription: z.array(richBlockSchema).optional(),
   description: z.array(

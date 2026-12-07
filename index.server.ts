@@ -18,6 +18,7 @@ import { OperationFailure } from './server/operation-errors';
 import {
   readOperations,
   cancelOperation,
+  clearOperationLog,
   reconcileOperation,
   reviewOperation,
   recoverOperation,
@@ -289,6 +290,9 @@ export default function contribute(server: PluginServerContext) {
   server.handle(readOperations, async ({ revision }, { paseo }) =>
     queue(paseo).list((await operationContext(revision)).scope),
   );
+  server.handle(clearOperationLog, async ({ revision, scopeKey, ids }, { paseo }) =>
+    queue(paseo).clearLog((await operationContext(revision)).scope, scopeKey, ids),
+  );
   server.handle(cancelOperation, async ({ revision, id }, { paseo }) => {
     const receipt = await queue(paseo).cancel((await operationContext(revision, true)).scope, id);
     if (receipt.kind === 'attachment' && receipt.state === 'cancelled') {
@@ -322,7 +326,7 @@ export default function contribute(server: PluginServerContext) {
           return value.issue.statusId;
         }
         if (config.transport === 'twg') {
-          const value = await twgDashboard.issue(config, key);
+          const value = await twgDashboard.issue(config, key, {});
           if (!value) throw Error('Issue is not visible. Check it in Jira.');
           return value.issue.statusId;
         }
@@ -681,6 +685,7 @@ export default function contribute(server: PluginServerContext) {
         await mcp.ensureConnection({ hostId: config.mcpHostId, site }),
         site,
         key,
+        board,
       );
       if (!result) throw new Error('Issue details are unavailable.');
       return result.details;
@@ -691,7 +696,7 @@ export default function contribute(server: PluginServerContext) {
     if (!board.issues.some((issue) => issue.key === key))
       throw new Error('This issue is no longer assigned to you in the selected sprint.');
     if (current.values.transport === 'twg') {
-      const result = await twgDashboard.issue(current.values, key);
+      const result = await twgDashboard.issue(current.values, key, board);
       if (!result) throw new Error('Issue details are unavailable.');
       return result.details;
     }
@@ -711,6 +716,7 @@ export default function contribute(server: PluginServerContext) {
         await mcp.ensureConnection({ hostId: current.values.mcpHostId, site }),
         site,
         key,
+        parseBoardUrl(current.values.boardUrl).id,
       );
     }
     return current.values.transport === 'twg'

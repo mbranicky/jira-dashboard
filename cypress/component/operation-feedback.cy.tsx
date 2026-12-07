@@ -229,3 +229,39 @@ for (const transport of ['rest', 'mcp', 'twg'] as const)
       cy.contains('Cancelled before sending. No change was sent to Jira.').should('be.visible');
     });
   });
+
+it('clears finished log rows and keeps unresolved operations available after reopening', () => {
+  stubRpc();
+  let cleared = false;
+  const done = receipt({
+    id: '22222222-2222-4222-8222-222222222222',
+    issueKey: 'TEST-2',
+    state: 'confirmed',
+  });
+  cy.intercept('POST', '/__rpc/operations.list', (req) =>
+    req.reply({
+      scopeKey: 'scope',
+      pause: null,
+      receipts: [receipt(), { ...done, logCleared: cleared }],
+    }),
+  );
+  cy.intercept('POST', '/__rpc/operations.clear-log', (req) => {
+    expect(req.body.ids).to.deep.equal([done.id]);
+    cleared = true;
+    req.reply({ body: [done.id] });
+  }).as('clearLog');
+  mount(<Harness />);
+  const menu = () => cy.get('[data-testid="popover-Jira operations"]');
+  const open = () => cy.get('[aria-label^="Jira operations ·"]').click();
+  open();
+  menu().contains('TEST-2 · Move').should('be.visible');
+  cy.get('[aria-label="Clear log"]').focus();
+  cy.contains('Clear log').should('not.exist');
+  cy.get('[aria-label="Clear log"]').click();
+  cy.wait('@clearLog');
+  menu().should('not.contain.text', 'TEST-2 · Move').and('contain.text', 'Outcome unknown');
+  cy.get('[aria-label="Close Jira operations"]').click();
+  open();
+  menu().should('not.contain.text', 'TEST-2 · Move');
+  cy.get('[aria-label="Clear log"]').should('have.attr', 'aria-disabled', 'true');
+});
