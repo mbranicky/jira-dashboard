@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2
+
+- Support Paseo 0.20.x, verified against exact 0.20.2 SDKs and an isolated 0.20.2 daemon and desktop app. No application code changed.
+- Support follows the latest two stable Paseo release lines, now 0.19.x and 0.20.x (`>=0.19.0 <0.21.0`). Paseo 0.18.x is no longer supported.
+- Raise the locked minimum SDK to 0.19.0 and run the latest-SDK CI job against 0.20.2. Keep all three Jira connection methods.
+
 ## 2.0.1
 
 - Restore Jira operations on Windows by resolving the daemon’s receipt directory through `paseo.cmd`. Windows launch coverage now uses a temporary CLI fixture.
