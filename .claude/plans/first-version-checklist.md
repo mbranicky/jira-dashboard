@@ -9,6 +9,15 @@ This file is the source of truth for tracking progress.
 
 Baseline reviewed 2026-11-03: 83 Node tests, 33 Chrome component/capture tests, and both type checks passed; 118 Git candidate files audited; 68 package files checked. Checked means the stated task is complete; partial coverage stays unchecked. Initial Git commit and public release are separate milestones. Do not publish, select a license, or bump the version without the user's direction.
 
+## 2.0.2 Paseo 0.20 compatibility release (2026-12-08)
+
+- [x] Confirm published baseline 2.0.1, installed app/daemon 0.19.2 and latest stable Paseo 0.20.2; increment exactly one patch to 2.0.2.
+- [x] Verify unchanged source against exact 0.20.2 SDKs, demonstrate old-range rejection, then isolated activation/reload and desktop checks. Preserve the daily installation and all three transports.
+- [x] Advance the window to `>=0.19.0 <0.21.0`, lock the minimum SDK at 0.19.0, move the latest-SDK CI job to 0.20.2 and synchronize versions and documentation.
+- [x] Locked 0.19.0 and exact 0.20.2 SDKs each pass both typechecks, 409 backend tests (three Windows-only skips) and all 352 Chrome tests; release verifier 15 passed. The 191-file tarball (2,374,211 bytes) repacks byte for byte, builds with zero production vulnerabilities, and installs and reloads in an isolated 0.20.2 daemon. SHA-256: `ab6f48203ecc65908c711fbcd489a47655f7aaf89f96d379daac68fb7fb1c21f`.
+- [ ] Merge after green checks and verify the artifact against the merged commit.
+- [ ] Tag and publish, then verify the public download, installation and directory listing.
+
 ## 2.0.1 patch release (2026-12-07)
 
 - [x] Verify the 2.0.0 baseline, include PRs #77–79, and synchronize package, shrinkwrap, MCP handshake, README and changelog.

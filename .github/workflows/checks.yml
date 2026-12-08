@@ -48,11 +48,11 @@ jobs:
           cache: npm
           cache-dependency-path: npm-shrinkwrap.json
       - run: npm ci
-      - name: Install exact Paseo 0.19.0 SDKs
-        run: npm install --no-save --ignore-scripts @getpaseo/plugin@0.19.0 @getpaseo/client@0.19.0
-      - name: Check Paseo 0.19.0
+      - name: Install exact Paseo 0.20.2 SDKs
+        run: npm install --no-save --ignore-scripts @getpaseo/plugin@0.20.2 @getpaseo/client@0.20.2
+      - name: Check Paseo 0.20.2
         run: npm run check
-      - name: Browser tests on Paseo 0.19.0
+      - name: Browser tests on Paseo 0.20.2
         run: npm run test:ui
       - uses: actions/upload-artifact@v4
         if: failure()

@@ -4,6 +4,12 @@
 
 Run `npm run format` to apply the repository’s pinned Prettier version or `npm run format:check` to list files that need formatting. Editors with Prettier support can use the project configuration on save. The minimum-Paseo CI job checks formatting on each pull request.
 
+## 2.0.2 / Paseo 0.20.2 verification — 2026-12-08
+
+Support advances to the latest two stable Paseo release lines, 0.19.x and 0.20.x (`>=0.19.0 <0.21.0`). The unchanged application source passed both typechecks, 409 backend tests (three Windows-only skips on macOS), the secret audit, the 191-file package check and all 352 browser tests against exact plugin/client SDK 0.20.2 in a separate checkout. The locked 0.19.0 minimum passed the same checks. All 15 release-verifier tests passed. The 0.20.0–0.20.2 release notes list no plugin-breaking changes.
+
+The 2.0.1 range `>=0.18.0 <0.20.0` was rejected by an isolated 0.20.2 daemon with a separate home on a loopback port. A production-prepared copy with only the range widened installed, reported running and reloaded. The isolated 0.20.2 desktop app, with its own profile, rendered the dashboard setup, all three connection methods and the mapping editor, and kept the dashboard open across a plugin reload. A missing synthetic secret file failed the read-only connection test before contacting Jira. The extracted 2.0.2 tarball built with production dependencies only, reported zero audit findings, and installed and reloaded on the same daemon. No live Jira writes or changes to the daily 0.19.2 installation were made. Existing screenshots remain representative.
+
 ## DEV-35 shared operation feedback — 2026-12-05
 
 Implemented on `codex/dev-35-operation-feedback`, based on main `1b6aba8`. See [operation behavior and host persistence](DEV-35_OPERATIONS.md) for user recovery, storage bounds and the shared queue contract.
@@ -331,7 +337,7 @@ Prepared after UI/media PR #39 merged with all four checks green. Package, shrin
 
 ## CI coverage
 
-The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The baseline uses locked 0.18.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.19.0 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
+The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The baseline uses locked 0.19.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.20.2 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
 
 When merging this change, migrate the main branch rules from `Build, tests & package · Paseo 0.14.0` and `SDK compatibility · Paseo 0.15.2` to the two new names above, retaining the secret-scan requirement. Do this alongside the PR merge, after its new checks pass; changing live protection while main still uses the previous workflow would leave mismatched requirements.
 
