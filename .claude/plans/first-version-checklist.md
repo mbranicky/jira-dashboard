@@ -7,6 +7,15 @@ This file is the source of truth for tracking progress.
 
 # Jira Sprint Workspace first-release checklist
 
+## 2.0.3 Paseo 0.21 compatibility release (2026-12-13)
+
+- [x] Confirm published baseline 2.0.2, installed CLI 0.21.2 and latest stable Paseo 0.21.2; select the next patch, 2.0.3.
+- [x] Verify exact 0.21.2 plugin/client SDKs: both typechecks, 409 backend tests (three Windows-only skips), secret scan, 191-file package check and 352 Chrome tests. Locked 0.20.0 minimum passes the same checks and 352 Chrome tests.
+- [x] Advance the supported window to `>=0.20.0 <0.22.0`, lock minimum SDK at 0.20.0, move latest CI SDK to 0.21.2 and update current docs.
+- [x] Confirm installed Paseo app/CLI 0.21.2 and isolated daemon installation, activation and reload. Daily daemon remains stopped.
+- [ ] Run release-verifier checks and verify the exact final package against candidate source.
+- [ ] Merge green PR; verify main artifact, tag, publish GitHub and npm releases, then verify public download and Paseo catalog.
+
 Baseline reviewed 2026-11-03: 83 Node tests, 33 Chrome component/capture tests, and both type checks passed; 118 Git candidate files audited; 68 package files checked. Checked means the stated task is complete; partial coverage stays unchecked. Initial Git commit and public release are separate milestones. Do not publish, select a license, or bump the version without the user's direction.
 
 ## 2.0.2 Paseo 0.20 compatibility release (2026-12-08)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+- Add compatibility with Paseo 0.21.x and move the supported window to 0.20.x and 0.21.x.
+
 ## 2.0.2
 
 - Support Paseo 0.20.x, verified against exact 0.20.2 SDKs and an isolated 0.20.2 daemon and desktop app. No application code changed.

@@ -1,5 +1,9 @@
 # Testing Jira Sprint Workspace
 
+## 2.0.3 / Paseo 0.21.2 verification — 2026-12-13
+
+Support advances to the latest two stable Paseo release lines, 0.20.x and 0.21.x (`>=0.20.0 <0.22.0`). The root locked SDK is 0.20.0. The 0.20.0 minimum passes formatting, both typechecks, 409 backend tests (three Windows-only skips on macOS), secret scan and package checks, and all 352 Chrome tests. Exact plugin/client SDK 0.21.2 passes `npm run check` and all 352 Chrome tests in a separate checkout. A production-only package build reports zero vulnerabilities, and the extracted plugin installs and reloads as `running` in an isolated Paseo 0.21.2 daemon on a loopback port. Installed desktop and CLI are 0.21.2; the daily daemon remained stopped. No Jira writes were made. The release verifier and final tarball verification remain.
+
 ## Formatting
 
 Run `npm run format` to apply the repository’s pinned Prettier version or `npm run format:check` to list files that need formatting. Editors with Prettier support can use the project configuration on save. The minimum-Paseo CI job checks formatting on each pull request.
@@ -337,7 +341,7 @@ Prepared after UI/media PR #39 merged with all four checks green. Package, shrin
 
 ## CI coverage
 
-The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The baseline uses locked 0.19.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.20.2 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
+The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The minimum job uses locked 0.20.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.21.2 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
 
 When merging this change, migrate the main branch rules from `Build, tests & package · Paseo 0.14.0` and `SDK compatibility · Paseo 0.15.2` to the two new names above, retaining the secret-scan requirement. Do this alongside the PR merge, after its new checks pass; changing live protection while main still uses the previous workflow would leave mismatched requirements.
 
