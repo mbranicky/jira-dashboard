@@ -83,6 +83,7 @@ export function createReader(
       !/^\/rest\/api\/3\/(field|myself|mypermissions|status|search\/jql)$|^\/rest\/agile\/1\.0\/board\/\d+\/(configuration|sprint)$|^\/rest\/software\/1\.0\/board\/\d+\/sprint\/\d+\/issue$/.test(
         path,
       ) &&
+      !/^\/rest\/api\/3\/issue\/[A-Z][A-Z0-9_]*-[1-9]\d*\/changelog$/.test(path) &&
       !/^\/rest\/api\/3\/project\/[A-Z][A-Z0-9_]*\/statuses$/.test(path)
     )
       throw new Error('Unsupported read endpoint.');
@@ -110,6 +111,10 @@ export function createReader(
           /* Never expose raw responses. */
         }
       }
+      if (scopeMismatch && path.endsWith('/changelog'))
+        throw Error(
+          'Check token scopes read:issue.changelog:jira, read:issue-meta:jira and read:avatar:jira.',
+        );
       if (scopeMismatch && path === '/rest/api/3/mypermissions')
         throw new JiraPermissionScopeError('Missing permission-read scope.');
       if (scopeMismatch && path === '/rest/api/3/search/jql')

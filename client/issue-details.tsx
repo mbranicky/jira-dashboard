@@ -1,3 +1,5 @@
+import { IssueHistory } from './issue-history';
+import { IssuePin } from './personal-issues';
 import { useAppActive } from './refresh';
 import { FieldEditor } from './field-editor';
 import { MoveDiagnostics } from './move-diagnostics';
@@ -129,6 +131,7 @@ export function IssueDetails({
         onStarted={onStarted}
         footer={
           <IssueMeta grow issue={issue} theme={theme}>
+            {query.data ? <IssuePin theme={theme} issueKey={issue.key} /> : null}
             <IconAction
               dense
               role="link"
@@ -208,7 +211,14 @@ export function IssueDetails({
             )}
           </View>
           {query.data ? (
-            <IssueRelationships source={issue.key} value={query.data.relationships} theme={theme} />
+            <>
+              <IssueRelationships
+                source={issue.key}
+                value={query.data.relationships}
+                theme={theme}
+              />
+              <IssueHistory theme={theme} issueKey={issue.key} />
+            </>
           ) : null}
           {contentAvailable ? (
             <>

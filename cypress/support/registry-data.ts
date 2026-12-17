@@ -166,7 +166,12 @@ export function registryRpc() {
     };
     // Updated by Cypress Author, 2026-12-05: the gallery has no submitted Jira operations.
     if (name === 'operations.list')
-      return request.reply({ receipts: [], pause: null, scopeKey: 'gallery-account' });
+      return request.reply({
+        receipts: [],
+        pause: null,
+        personalKey: 'gallery-account',
+        scopeKey: 'gallery-account',
+      });
     if (!(name in responses)) throw Error(`Unexpected preview RPC: ${name}`);
     request.reply({ body: responses[name] });
   }).as('previewRpc');

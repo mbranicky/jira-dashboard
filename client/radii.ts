@@ -23,4 +23,9 @@ export const radii = {
   pill: 999,
   circle: 999,
 } as const;
-export const columnGeometry = { radius: surface, inset: columnInset, cardRadius: card } as const;
+export const columnGeometry = {
+  gap: 8,
+  radius: surface,
+  inset: columnInset,
+  cardRadius: card,
+} as const;

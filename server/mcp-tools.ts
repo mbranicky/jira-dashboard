@@ -7,6 +7,7 @@ export const MCP_BOARD_TOOLS = [
 ] as const;
 export const MCP_CONTENT_TOOLS = [
   'getJiraIssue',
+  'listJiraIssueChangelogs',
   'listJiraIssueWorklogs',
   'listJiraIssueComments',
   'downloadJiraIssueAttachment',

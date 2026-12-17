@@ -152,13 +152,14 @@ for (const light of [false, true])
           .should('have.css', 'box-shadow', shadow)
           .and('have.css', 'outline-width', '0px');
       });
+    cy.get('[data-testid="details-panel"]').should('contain.text', 'TEST-1');
     cy.get('[aria-label="Refresh"]').focus();
     cy.realPress('j');
-    cy.realPress('j');
+    cy.get('[data-testid="details-panel"]').should('contain.text', 'TEST-2');
     cy.get('[data-testid="keyboard-issue-title"]').eq(1).should('have.focus');
     cy.get('[data-testid="keyboard-issue-title"]')
       .eq(1)
-      .should('have.attr', 'aria-expanded', 'false');
+      .should('have.attr', 'aria-expanded', 'true');
     cy.get('[data-jira-dashboard]').first().should('have.attr', 'data-keyboard-focus');
     cy.get('[data-testid="issue-card-TEST-2"]').should('have.css', 'outline-width', '2px');
   });

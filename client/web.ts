@@ -25,6 +25,7 @@ type Picker = {
   remove(): void;
 };
 declare const document: {
+  activeElement?: { focus(): void } | null;
   createElement(tag: 'input'): Picker;
   createElement(tag: 'a'): { href: string; download: string; click(): void };
 };
@@ -105,6 +106,14 @@ export function localDraftStorage() {
 export const requiresDurableDeliveryMarker = Platform.OS === 'web';
 // Board-local shortcuts: do not capture the app shell, editors, dialogs or open menus.
 type KeyboardNode = {
+  ownerDocument: {
+    body: KeyboardNode;
+    elementFromPoint(x: number, y: number): KeyboardNode | null;
+  };
+  contains(node: KeyboardNode | null): boolean;
+  getBoundingClientRect(): { left: number; top: number; width: number; height: number };
+  blur(): void;
+  click(): void;
   tagName?: string;
   isContentEditable?: boolean;
   closest(selector: string): KeyboardNode | null;
@@ -128,10 +137,32 @@ type BoardKeyEvent = {
   preventDefault(): void;
   stopPropagation(): void;
 };
-export function bindBoardKeyboard(node: unknown) {
+export function captureBoardFocus() {
+  const target = Platform.OS === 'web' ? document.activeElement : null;
+  return () => {
+    if (target) requestAnimationFrame(() => target.focus());
+  };
+}
+export function bindBoardKeyboard(node: unknown, followFocus: boolean) {
   if (Platform.OS !== 'web' || !node) return () => {};
   const root = node as KeyboardNode;
+  const doc = root.ownerDocument;
   const handler = (event: BoardKeyEvent) => {
+    if (
+      event.key === 'Escape' &&
+      !event.defaultPrevented &&
+      !event.isComposing &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.target === root.querySelector('[aria-label="Search issues"]')
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.target.blur();
+      return;
+    }
     if (
       event.key === ' ' &&
       !event.defaultPrevented &&
@@ -151,10 +182,23 @@ export function bindBoardKeyboard(node: unknown) {
       event.altKey ||
       event.ctrlKey ||
       event.metaKey ||
-      event.shiftKey ||
-      !['/', 'j', 'k'].includes(event.key)
+      (event.shiftKey && event.key !== '/' && event.key !== '.') ||
+      !['/', 'j', 'k', '.'].includes(event.key)
     )
       return;
+    // After a click on blank space or a disappearing control, Electron sends
+    // keys to body. Only act when this board's toolbar is actually exposed.
+    if (event.target === doc.body) {
+      const trigger = root.querySelector('[aria-label="Commands"]');
+      if (!trigger || root.closest('[inert],[aria-hidden="true"]')) return;
+      const { left, top, width, height } = trigger.getBoundingClientRect();
+      if (
+        !width ||
+        !height ||
+        !trigger.contains(doc.elementFromPoint(left + width / 2, top + height / 2))
+      )
+        return;
+    }
     if (
       event.target.closest(
         'input,textarea,select,[contenteditable="true"],[role="dialog"],[role="menu"],[role="listbox"]',
@@ -162,11 +206,24 @@ export function bindBoardKeyboard(node: unknown) {
       root.querySelector('[aria-label="Select sprint"][aria-expanded="true"]')
     )
       return;
+    if (event.key === '.') {
+      const commands = root.querySelector('[aria-label="Commands"]');
+      if (!commands || root.querySelector('[aria-expanded="true"][aria-haspopup]')) return;
+      event.preventDefault();
+      event.stopPropagation();
+      commands.click();
+      return;
+    }
     const search = root.querySelector('[aria-label="Search issues"]');
     const cards = Array.from(root.querySelectorAll('[data-testid="keyboard-issue-title"]')).filter(
       (card) => card.getClientRects().length,
     );
-    const current = cards.indexOf(event.target);
+    // A click on a card body or in the panel can leave focus off the title.
+    const focused = cards.indexOf(event.target);
+    const selected = followFocus
+      ? root.querySelector('[data-testid="keyboard-issue-title"][aria-expanded="true"]')
+      : null;
+    const current = focused < 0 && selected ? cards.indexOf(selected) : focused;
     const next =
       event.key === '/'
         ? search
@@ -182,9 +239,17 @@ export function bindBoardKeyboard(node: unknown) {
     event.stopPropagation();
     next.focus();
     next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (followFocus && next !== search && next !== selected) next.click();
   };
   root.addEventListener('keydown', handler);
-  return () => root.removeEventListener('keydown', handler);
+  const pageKey = (event: BoardKeyEvent) => {
+    if (event.target === doc.body) handler(event);
+  };
+  doc.body.addEventListener('keydown', pageKey);
+  return () => {
+    root.removeEventListener('keydown', handler);
+    doc.body.removeEventListener('keydown', pageKey);
+  };
 }
 
 export function focusIssueCard(node: unknown, key: string) {

@@ -538,3 +538,15 @@ test('clearing log history survives restart and preserves unresolved and other-a
   );
   await reopened.close();
 });
+
+test('personal issue lists follow the authenticated site and account across board revisions', async () => {
+  const ops = createOperations(memory());
+  const key = (await ops.list(scope)).personalKey;
+  assert.ok(key);
+  assert.equal((await ops.list({ ...scope, revision: '2' })).personalKey, key);
+  assert.notEqual((await ops.list({ ...scope, accountId: 'bob' })).personalKey, key);
+  assert.notEqual(
+    (await ops.list({ ...scope, site: 'https://other.atlassian.net' })).personalKey,
+    key,
+  );
+});

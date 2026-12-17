@@ -1,4 +1,4 @@
-import { radii } from './radii';
+import { radii, columnGeometry } from './radii';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import type { SettingsTheme } from './settings-ui';
 
@@ -30,7 +30,7 @@ export function BoardLoading({
         horizontal={!compact}
         style={{ flex: 1, minHeight: 0 }}
         contentContainerStyle={{
-          gap: 16,
+          gap: columnGeometry.gap,
           alignItems: 'stretch',
           ...(compact ? { flexGrow: 1 } : {}),
         }}

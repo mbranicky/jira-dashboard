@@ -63,7 +63,12 @@ export function stubRpc(options: { error?: boolean; many?: boolean } = {}) {
   cy.intercept('POST', '/__rpc/*', (request) => {
     const name = request.url.split('/').pop();
     if (name === 'operations.list')
-      return request.reply({ receipts: [], pause: null, scopeKey: 'fixture-account' });
+      return request.reply({
+        receipts: [],
+        pause: null,
+        personalKey: 'fixture-account',
+        scopeKey: 'fixture-account',
+      });
     // Settings cleanup can cancel an OAuth/check job while the next test mounts.
     if (name === 'mcp.cancel' || name === 'twg.cancel')
       return request.reply({

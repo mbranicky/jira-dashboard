@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { PersonalIssues } from './personal-issues';
+import { useState, useEffect } from 'react';
 import { useRpc } from '@getpaseo/plugin/client';
 import { Icon } from '@getpaseo/plugin/client/ui';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -11,7 +12,7 @@ import { IssueRelationships, ReadOnlyIssue } from './related-inspector';
 import { OverlayMenu } from './overlay-menu';
 import { openExternal } from './web';
 
-type Props = { theme: SettingsTheme; revision: string };
+type Props = { issues: { key: string; summary: string }[]; theme: SettingsTheme; revision: string };
 export function JiraSearch(props: Props) {
   const [open, setOpen] = useState(false);
   return (
@@ -38,13 +39,19 @@ export function JiraSearch(props: Props) {
   );
 }
 
-function SearchPanel({ theme, revision }: Props) {
+export function SearchPanel({
+  theme,
+  revision,
+  issues,
+  initialKey,
+  initialQuery,
+}: Props & { initialKey?: string; initialQuery?: string }) {
   const c = theme.colors,
     height = useControlHeight();
   const meta = { ...type.meta, color: c.foregroundMuted };
   const search = useRpc(searchIssues),
     read = useRpc(readWorkspaceIssue);
-  const [query, setQuery] = useState(''),
+  const [query, setQuery] = useState(initialQuery ?? ''),
     [project, setProject] = useState('');
   const [page, setPage] = useState<SearchPage>(),
     [history, setHistory] = useState<string[]>([]);
@@ -91,6 +98,9 @@ function SearchPanel({ theme, revision }: Props) {
       setBusy(false);
     }
   }
+  useEffect(() => {
+    if (initialKey) void inspect(initialKey);
+  }, [initialKey]);
   const notice = error ? (
     <Text accessibilityRole="alert" style={{ ...type.body, color: c.statusDanger }}>
       {error}
@@ -128,6 +138,9 @@ function SearchPanel({ theme, revision }: Props) {
           ) : null}
         </View>
         {notice}
+        {!issues.some((i) => i.key === selected) ? (
+          <Text style={meta}>Outside the current board selection</Text>
+        ) : null}
         {detail ? (
           <ReadOnlyIssue detail={detail} theme={theme} open={open}>
             <IssueRelationships
@@ -192,6 +205,9 @@ function SearchPanel({ theme, revision }: Props) {
         <Text style={meta}>
           Search across Jira, including backlog and unassigned issues. Results open read only.
         </Text>
+      ) : null}
+      {!page && !query && !busy ? (
+        <PersonalIssues theme={theme} inspect={inspect} issues={issues} />
       ) : null}
       {page ? (
         <>
