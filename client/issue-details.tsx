@@ -11,7 +11,7 @@ import { radii } from './radii';
 import { IssueNavigation, type IssueNavigationProps } from './issue-navigation';
 import { WorkspaceActivityDetails } from './workspace-activity';
 import { useReducedMotion } from './motion';
-import { IssueRelationships } from './issue-relationships';
+import { IssueRelationships } from './related-inspector';
 import { DetailsPanel } from './details-panel';
 import { IssueFields } from './issue-fields';
 import { StartWork } from './start-work';
@@ -208,7 +208,7 @@ export function IssueDetails({
             )}
           </View>
           {query.data ? (
-            <IssueRelationships value={query.data.relationships} theme={theme} />
+            <IssueRelationships source={issue.key} value={query.data.relationships} theme={theme} />
           ) : null}
           {contentAvailable ? (
             <>

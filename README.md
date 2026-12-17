@@ -60,6 +60,8 @@ The details panel sits beside the columns, below the full-width search and dashb
 
 Use **Filter board** to narrow the issues already on your board. **Search Jira** beside it (next to the sprint picker on compact screens) also finds backlog, unassigned and other issues you can access on this Jira site. Enter a key, paste an issue URL or search for words in the summary. Add a project key to narrow the search. Open a result to inspect its fields and description, then choose **Back to results** to return to the same page. This view is read-only and leaves your sprint and filters unchanged.
 
+In **Related issues and subtasks**, select a card to inspect the linked issue inside Paseo, even outside the sprint. **Back** retraces your steps. Close the inspector to return directly to the original issue with your draft and scroll position intact. The external-link icon still opens Jira.
+
 Click a column heading to collapse or expand it. **Board layout** sits beside Filters on desktop and Refresh on compact screens. Use it to collapse empty columns, collapse columns where all assigned issues are Done, or expand everything. Both shortcuts check the full sprint results before search and filters.
 
 Sort cards within each column by priority, issue key or most recent workspace activity. Choose **Jira order** to restore the original order. The layout is saved per board on this device when local storage is available. Sorting never changes Jira rank. Dragging a card between columns still requests a Jira transition.
