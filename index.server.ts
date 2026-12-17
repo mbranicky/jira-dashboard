@@ -1,3 +1,4 @@
+import { createBoardReader } from './server/board-refresh';
 import {
   readEditFields,
   findAssignees,
@@ -831,15 +832,16 @@ export default function contribute(server: PluginServerContext) {
       return confirmed;
     },
   );
+  const readDashboard = createBoardReader({
+    rest: fetchBoard,
+    twg: twgDashboard.fetchBoard,
+    mcp: mcpBoard,
+  });
   server.handle(readBoard, async ({ sprintId }, { paseo }) => {
     const current = await settings.read();
     if (current.status !== 'ready')
       throw new Error('Connection settings are unavailable. Open Jira Sprint Workspace settings.');
-    const board = await (current.values.transport === 'mcp'
-      ? mcpBoard(current.values, sprintId)
-      : current.values.transport === 'twg'
-        ? twgDashboard.fetchBoard(current.values, sprintId)
-        : fetchBoard(current.values, sprintId));
+    const board = await readDashboard(current.values, current.revision, sprintId);
     if (operations) {
       try {
         const { scope } = await operationContext(current.revision);

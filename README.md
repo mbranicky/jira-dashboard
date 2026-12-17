@@ -58,6 +58,8 @@ On Windows, Jira operations can now locate their receipt storage through the ins
 
 The details panel sits beside the columns, below the full-width search and dashboard controls. It remembers its width and collapsed state during the client session. If a refresh removes the selected issue, it shows “Nothing selected” until you choose another card.
 
+Automatic refresh pauses while the app is hidden. If a refresh fails, the board keeps your last results and shows when it will retry. The wait doubles after each failure up to 15 minutes, or your configured interval if longer. You can refresh manually at any time. A successful refresh restores your usual schedule.
+
 ![Jira issue description in the resizable dashboard side panel](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.0.3/assets/details.png)
 
 Choose the right repository when a Jira project has multiple destinations. Each destination keeps its own agent, entry skill and workspace settings.

@@ -1,3 +1,4 @@
+import { useAppActive } from './refresh';
 import { usePaseo, type PluginScreenProps } from '@getpaseo/plugin/client';
 import { useQuery } from '@tanstack/react-query';
 import { Text, View } from 'react-native';
@@ -14,6 +15,7 @@ import { Action } from './settings-ui';
 import { useState } from 'react';
 
 export function useWorkspaceActivity(hostId: string, links: ActivityLink[]) {
+  const active = useAppActive();
   const paseo = usePaseo();
   const keys = [...new Set(links.map(activityKey))].sort();
   return useQuery({
@@ -26,7 +28,7 @@ export function useWorkspaceActivity(hostId: string, links: ActivityLink[]) {
           return { workspaceId, agentId: agentId || undefined };
         }),
       ),
-    enabled: !!keys.length,
+    enabled: active && !!keys.length,
     retry: false,
     refetchInterval: 15000,
     refetchIntervalInBackground: false,
