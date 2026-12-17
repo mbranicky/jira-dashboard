@@ -58,6 +58,10 @@ On Windows, Jira operations can now locate their receipt storage through the ins
 
 The details panel sits beside the columns, below the full-width search and dashboard controls. It remembers its width and collapsed state during the client session. If a refresh removes the selected issue, it shows “Nothing selected” until you choose another card.
 
+Click a column heading to collapse or expand it. **Board layout** sits beside Filters on desktop and Refresh on compact screens. Use it to collapse empty columns, collapse columns where all assigned issues are Done, or expand everything. Both shortcuts check the full sprint results before search and filters.
+
+Sort cards within each column by priority, issue key or most recent workspace activity. Choose **Jira order** to restore the original order. The layout is saved per board on this device when local storage is available. Sorting never changes Jira rank. Dragging a card between columns still requests a Jira transition.
+
 Automatic refresh pauses while the app is hidden. If a refresh fails, the board keeps your last results and shows when it will retry. The wait doubles after each failure up to 15 minutes, or your configured interval if longer. You can refresh manually at any time. A successful refresh restores your usual schedule.
 
 ![Jira issue description in the resizable dashboard side panel](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.0.3/assets/details.png)
