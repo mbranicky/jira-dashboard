@@ -23,6 +23,8 @@ A board URL looks like `https://your-company.atlassian.net/jira/software/c/proje
 
 Use the twelve-scope read-only set for the current dashboard and workspace details. Add the eight status-update scopes for drag-and-drop Jira transitions. The full 27-scope list covers implemented comments and linked replies, and attachment viewing/uploading.
 
+For **Jira history**, include `read:issue.changelog:jira`, `read:issue-meta:jira` and `read:avatar:jira`. Expand the section in issue details to request the first page. A successful board connection alone does not verify history access.
+
 ## Complete token scope checklist
 
 Create a **new API token with scopes**, selecting **Jira** (not Atlassian MCP or MCP V2), at [Atlassian API tokens](https://id.atlassian.com/manage-profile/security/api-tokens).
@@ -143,6 +145,7 @@ Verified against Atlassian's reference and full OpenAPI scope declarations on 3 
 | GET /rest/agile/1.0/board/{boardId}/sprint                     | read:sprint:jira-software                                                                                                                                                                                 |
 | GET /rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue | read:sprint:jira-software, read:issue-details:jira, read:jql:jira                                                                                                                                         |
 | GET /rest/api/3/search/jql                                     | read:issue-details:jira, read:audit-log:jira, read:avatar:jira, read:field-configuration:jira, read:issue-meta:jira                                                                                       |
+| GET /rest/api/3/issue/{key}/changelog                          | read:issue.changelog:jira, read:issue-meta:jira, read:avatar:jira                                                                                                                                         |
 | GET /rest/api/3/issue/{key}?fields=status                      | read:issue-meta:jira, read:issue-security-level:jira, read:issue.vote:jira, read:issue.changelog:jira, read:avatar:jira, read:issue:jira, read:status:jira, read:user:jira, read:field-configuration:jira |
 | GET /rest/api/3/issue/{key}/transitions                        | read:issue.transition:jira, read:status:jira, read:field-configuration:jira                                                                                                                               |
 | POST /rest/api/3/issue/{key}/transitions                       | write:issue:jira, write:issue.property:jira                                                                                                                                                               |

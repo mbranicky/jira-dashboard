@@ -1,3 +1,4 @@
+import { Commands } from './commands';
 import { JiraSearch } from './jira-search';
 import { OrganizationMenu, useOrganization } from './board-organization';
 import { sortIssues, collapseTargets } from '../shared/board-organization';
@@ -514,7 +515,6 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
   const [focusDirection, setFocusDirection] = useState<'previous' | 'next'>();
   const boardScroll = useRef<ScrollView>(null);
   const keyboardRoot = useRef<View>(null);
-  useEffect(() => bindBoardKeyboard(keyboardRoot.current));
   const preferences = useSettings(dashboardPreferences);
   const {
     boardViews,
@@ -761,6 +761,16 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
     (configured && board.isLoading && !data);
   const text = { color: theme.colors.foreground };
   const muted = { color: theme.colors.foregroundMuted };
+  const panel = preferences.status === 'ready' && preferences.values.detailsView === 'panel';
+  const presentation = detailsPresentation(
+    panel ? 'panel' : 'modal',
+    layout.compact,
+    availableWidth,
+  );
+  const showEmptyPanel =
+    presentation === 'panel' && (selectionGone || (!selected && emptyPanelBoard === sprintKey));
+  const followFocus = presentation === 'panel' && !panelCollapsed && (!!selected || showEmptyPanel);
+  useEffect(() => bindBoardKeyboard(keyboardRoot.current, followFocus));
   if (editing || (settings.status === 'ready' && !configured))
     return (
       <ScrollView style={{ flex: 1, backgroundColor: theme.colors.surface0 }}>
@@ -837,20 +847,12 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
     0,
     columnKeys.findIndex((key) => key === boardView?.columnKey),
   );
-  const panel = preferences.status === 'ready' && preferences.values.detailsView === 'panel';
-  const presentation = detailsPresentation(
-    panel ? 'panel' : 'modal',
-    layout.compact,
-    availableWidth,
-  );
   const currentIssue =
     (selected &&
       (data?.selectedSprintId === selected.sprintId
         ? data.issues.find((i) => i.key === selected.issue.key)
         : undefined)) ||
     selected?.issue;
-  const showEmptyPanel =
-    presentation === 'panel' && (selectionGone || (!selected && emptyPanelBoard === sprintKey));
   const detailNav = issueNavigation(filtered, expanded, currentIssue?.key ?? '');
   const goToIssue = (issue: typeof currentIssue, direction?: 'previous' | 'next') => {
     if (issue && data?.selectedSprintId) {
@@ -977,7 +979,9 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
               </ScrollView>
             </OverlayMenu>
           </View>
-          {layout.compact ? <JiraSearch key={revision} revision={revision} theme={theme} /> : null}
+          {layout.compact ? (
+            <JiraSearch issues={data.issues} key={revision} revision={revision} theme={theme} />
+          ) : null}
           {layout.compact ? viewsAction : null}
         </View>
       ) : null}
@@ -1042,7 +1046,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
           ) : null}
         </View>
         {data && !layout.compact ? (
-          <JiraSearch key={revision} revision={revision} theme={theme} />
+          <JiraSearch issues={data.issues} key={revision} revision={revision} theme={theme} />
         ) : null}
         {filterActions}
         {layout.compact && data ? null : viewsAction}
@@ -1151,13 +1155,20 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
     <View style={{ flex: 1, minHeight: 0, backgroundColor: theme.colors.surface0 }}>
       <View
         ref={keyboardRoot}
-        style={{ flex: 1, minWidth: 0, minHeight: 0, padding: layout.compact ? 12 : 24, gap: 16 }}
+        style={{
+          flex: 1,
+          minWidth: 0,
+          minHeight: 0,
+          paddingHorizontal: layout.compact ? 12 : 24,
+          paddingVertical: layout.compact ? 6 : 12,
+          gap: columnGeometry.gap,
+        }}
       >
         <View
           testID="dashboard-header"
           style={{
-            gap: 14,
-            paddingBottom: 16,
+            gap: 7,
+            paddingBottom: 8,
             borderBottomWidth: 1,
             borderBottomColor: theme.colors.border,
           }}
@@ -1211,11 +1222,36 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
             </View>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Commands
+              theme={theme}
+              compact={layout.compact}
+              issues={data?.issues ?? []}
+              views={
+                preferences.status === 'ready'
+                  ? (preferences.values.viewsByBoard[sprintKey] ?? [])
+                  : []
+              }
+              organization={organization}
+              display={display.values}
+              columnKeys={columnKeys}
+              layoutReady={!!data}
+              onView={(view) =>
+                updateBoard(sprintKey, { filters: view.filters, search: view.search })
+              }
+              onBoard={() => setSelected(undefined)}
+              onIssue={(issue) => goToIssue(issue)}
+              onRefresh={() => void board.refetch({ cancelRefetch: false })}
+              refreshDisabled={board.isFetching || !configured}
+              onSettings={() => {
+                setMappingProject(undefined);
+                setEditing(true);
+              }}
+            />
             {!layout.compact ? (
               <Text style={{ ...muted, fontSize: 11, flexShrink: 1 }}>
                 {selection
                   ? 'Keyboard: / search · Tab focus issue · Space select or clear · Shift-click select range'
-                  : 'Keyboard: / search · J next issue · K previous issue · Enter open focused issue'}
+                  : '[.] commands · / filter · J next issue · K previous issue · Enter open issue'}
               </Text>
             ) : null}
             {data ? (
@@ -1367,10 +1403,10 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
             flex: 1,
             minHeight: 0,
             flexDirection: 'row',
-            gap: presentation === 'panel' && (selected || showEmptyPanel) ? 16 : 0,
+            gap: presentation === 'panel' && (selected || showEmptyPanel) ? columnGeometry.gap : 0,
           }}
         >
-          <View style={{ flex: 1, minWidth: 0, minHeight: 0, gap: 16 }}>
+          <View style={{ flex: 1, minWidth: 0, minHeight: 0, gap: columnGeometry.gap }}>
             {layout.compact && !initialLoading ? (
               <MobileColumns
                 theme={theme}
@@ -1406,7 +1442,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                   horizontal={!layout.compact}
                   style={{ flex: 1, minHeight: 0 }}
                   contentContainerStyle={{
-                    gap: 16,
+                    gap: columnGeometry.gap,
                     ...(layout.compact ? {} : { alignItems: 'stretch' as const }),
                   }}
                 >

@@ -53,6 +53,7 @@ export const operationPause = z.object({
 export const operationFeed = z.object({
   receipts: z.array(operationReceipt),
   pause: operationPause.nullable(),
+  personalKey: z.string().optional(),
   scopeKey: z.string().optional(),
 });
 const context = z.object({ revision: z.string().min(1) });

@@ -34,3 +34,71 @@ it('open sprint menu → leave navigation to the menu', () => {
   title('TEST-1').should('not.have.focus');
   cy.contains('Follow active sprint').should('be.visible');
 });
+it('page focus after a blank click or Escape → commands and filter stay available', () => {
+  stubRpc();
+  mount(<Harness />);
+  const filter = () => cy.get('[aria-label="Search issues"]');
+  const palette = () => cy.get('[aria-label="Find a command"]');
+  title('TEST-1').focus();
+  cy.get('[data-testid="dashboard-header"]').click('topLeft');
+  cy.document().should((doc) => expect(doc.activeElement).to.equal(doc.body));
+  cy.realPress('.');
+  palette().should('have.focus');
+  cy.realPress('Escape');
+  cy.realPress('/');
+  filter().should('have.focus').type('Second');
+  cy.realPress('Escape');
+  filter().should('not.have.focus').and('have.value', 'Second');
+  cy.realPress('.');
+  palette().should('have.focus');
+});
+it('leaves shortcuts alone in the shell or behind a covering surface', () => {
+  stubRpc();
+  mount(
+    <>
+      <button id="shell">Shell</button>
+      <Harness />
+    </>,
+  );
+  title('TEST-1').should('exist');
+  cy.get('#shell').focus();
+  cy.realPress('.');
+  cy.realPress('/');
+  cy.get('#shell').should('have.focus').blur();
+  cy.document().then((doc) => {
+    const cover = doc.createElement('div');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:9999';
+    doc.getElementById('shell')!.append(cover);
+  });
+  cy.realPress('.');
+  cy.realPress('/');
+  cy.get('[aria-label="Find a command"]').should('not.exist');
+  cy.get('[aria-label="Search issues"]').should('not.have.focus');
+});
+for (const transport of ['rest', 'twg', 'mcp'] as const)
+  it(transport + ' J and K update expanded details only and keep card focus', () => {
+    cy.viewport(1440, 900);
+    stubRpc({ many: true });
+    mount(<Harness mode="panel" transport={transport} />);
+    const panel = () => cy.get('[data-testid="details-panel"]');
+    title('TEST-1').focus();
+    cy.realPress('j');
+    title('TEST-2').should('have.focus');
+    panel().should('not.exist');
+    cy.realPress('Enter');
+    panel().should('contain.text', 'TEST-2');
+    cy.get('[aria-label="Refresh"]').focus();
+    cy.realPress('j');
+    title('TEST-3').should('have.focus');
+    panel().should('contain.text', 'TEST-3');
+    cy.realPress('k');
+    panel().should('contain.text', 'TEST-2');
+    title('TEST-2').should('have.focus');
+    cy.get('[aria-label="Collapse issue details"]').click();
+    title('TEST-2').focus();
+    cy.realPress('k');
+    title('TEST-1').should('have.focus');
+    cy.get('[aria-label="Expand issue details"]').should('be.visible');
+    cy.realPress('Enter');
+    panel().should('contain.text', 'TEST-1');
+  });

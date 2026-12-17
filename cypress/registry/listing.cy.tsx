@@ -327,9 +327,9 @@ describe('Registry previews', () => {
     detail().click();
     button('Close issue details').should('be.visible');
     cy.contains('What success looks like').should('be.visible');
+    button('Description').click({ scrollBehavior: false }).blur();
     cy.contains('[role="button"]', 'Attachments (0)').click({ scrollBehavior: false });
     cy.contains('The updated flow is ready for review.', { matchCase: false }).should('exist');
-    button('Description').realClick({ scrollBehavior: false });
     cy.get('[data-cy-root]').screenshot('registry-mobile');
   });
   it('filter and board-management popovers → anchored panels above the board', () => {

@@ -1,3 +1,5 @@
+import { IssueHistory } from './issue-history';
+import { IssuePin } from './personal-issues';
 import { useAppActive } from './refresh';
 import { FieldEditor } from './field-editor';
 import { type } from './design';
@@ -173,7 +175,9 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
             <Text selectable style={{ color: c.foreground, ...type.title }}>
               {data.issue.summary}
             </Text>
-            <IssueMeta issue={data.issue} theme={theme} />
+            <IssueMeta issue={data.issue} theme={theme}>
+              <IssuePin issueKey={data.issue.key} theme={theme} />
+            </IssueMeta>
             <OperationFeedback issueKey={data.issue.key} theme={theme} />
             <View style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row' }}>
@@ -195,6 +199,7 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
                 />
               </View>
             </View>
+            <IssueHistory theme={theme} issueKey={data.issue.key} />
             <IssueRelationships
               source={data.issue.key}
               value={data.details.relationships}

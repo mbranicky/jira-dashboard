@@ -1,3 +1,5 @@
+import { IssueHistory } from './issue-history';
+import { IssuePin } from './personal-issues';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, SafeAreaView, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import { useRpc, useSettings } from '@getpaseo/plugin/client';
@@ -31,9 +33,12 @@ export function ReadOnlyIssue({
   const c = theme.colors;
   return (
     <View style={{ gap: 12 }}>
-      <Text style={{ ...type.meta, color: c.foregroundMuted }}>
-        {detail.issue.key} · {detail.issue.type} · {detail.issue.status}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text style={{ ...type.meta, flex: 1, color: c.foregroundMuted }}>
+          {detail.issue.key} · {detail.issue.type} · {detail.issue.status}
+        </Text>
+        <IssuePin theme={theme} issueKey={detail.issue.key} />
+      </View>
       <Text selectable style={{ ...type.section, color: c.foreground, fontWeight: '600' }}>
         {detail.issue.summary}
       </Text>
@@ -41,6 +46,7 @@ export function ReadOnlyIssue({
       <Text style={{ ...type.body, color: c.foreground, fontWeight: '600' }}>Description</Text>
       <JiraContent theme={theme} blocks={detail.details.richDescription ?? []} onOpenJira={open} />
       {children}
+      <IssueHistory theme={theme} issueKey={detail.issue.key} />
     </View>
   );
 }

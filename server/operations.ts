@@ -117,6 +117,7 @@ export function createOperations(storage: ReceiptStorage, now = Date.now) {
     await ready;
     await serial;
     return {
+      personalKey: connectionKey(scope),
       scopeKey: hash(scope),
       receipts: journal.receipts
         .filter(

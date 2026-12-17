@@ -222,6 +222,28 @@ export class TwgConnection {
       target,
     );
   }
+  historyPage(
+    target: { site: string; profile: string },
+    key: string,
+    size: number,
+    cursor?: string,
+  ) {
+    this.validateKey(key);
+    return this.scoped(
+      [
+        'jira',
+        'workitem',
+        'changelog',
+        'query',
+        '--issue-id',
+        key,
+        '--first',
+        String(size),
+        ...(cursor ? ['--after', cursor] : []),
+      ],
+      target,
+    );
+  }
   worklogPage(target: { site: string; profile: string }, key: string, cursor?: string) {
     this.validateKey(key);
     return this.scoped(

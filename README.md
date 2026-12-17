@@ -62,6 +62,14 @@ Use **Filter board** to narrow the issues already on your board. **Search Jira**
 
 In **Related issues and subtasks**, select a card to inspect the linked issue inside Paseo, even outside the sprint. **Back** retraces your steps. Close the inspector to return directly to the original issue with your draft and scroll position intact. The external-link icon still opens Jira.
 
+Pin an issue from its details. Open **Search Jira** with an empty query to see pinned issues and the last 20 issues you opened. The trash icon beside **Recently opened** clears the list and keeps your pins. Only keys are saved on this device, separately for each Paseo host, Jira site and account.
+
+Expand **Jira history** in issue details to compare old and new field values in chronological order. Choose **Load more changes** to continue. History depends on the connection and your access to that issue.
+
+Use `J` and `K` to move between visible issues. An expanded details panel follows the focused card. With details closed or collapsed, press Enter to open the focused issue.
+
+Choose **Commands** or press `.` on the board. Press `/` to focus the board filter. Escape leaves the filter and keeps your search. Shortcuts pause while you type. Type to find an issue, saved view, saved board or action. Enter runs the first available match and Escape closes the menu. Choose **Keyboard shortcuts** for the full list.
+
 Click a column heading to collapse or expand it. **Board layout** sits beside Filters on desktop and Refresh on compact screens. Use it to collapse empty columns, collapse columns where all assigned issues are Done, or expand everything. Both shortcuts check the full sprint results before search and filters.
 
 Sort cards within each column by priority, issue key or most recent workspace activity. Choose **Jira order** to restore the original order. The layout is saved per board on this device when local storage is available. Sorting never changes Jira rank. Dragging a card between columns still requests a Jira transition.

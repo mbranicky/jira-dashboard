@@ -26,6 +26,7 @@ import { OverlayMenu } from './overlay-menu';
 import { openExternal } from './web';
 const empty: OperationFeed = { receipts: [], pause: null };
 type ContextValue = {
+  personalScope?: string;
   feed: OperationFeed;
   revision: string;
   error?: string;
@@ -157,6 +158,10 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
   return (
     <Context.Provider
       value={{
+        personalScope:
+          query.data?.personalKey && !query.isError
+            ? JSON.stringify([hostId, query.data.personalKey])
+            : undefined,
         feed: query.data ?? empty,
         revision,
         error: query.error?.message,

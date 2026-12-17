@@ -1,3 +1,5 @@
+import { listHistory } from './shared/issue-history';
+import { historyPage } from './server/issue-history';
 import { discoverIssues } from './server/issue-search';
 import { searchIssues } from './shared/issue-search';
 import { createBoardReader } from './server/board-refresh';
@@ -778,6 +780,27 @@ export default function contribute(server: PluginServerContext) {
       mcp.ensureConnection({ hostId: config.mcpHostId, site: parseBoardUrl(config.boardUrl).site }),
     );
   }
+  server.handle(listHistory, async ({ revision, key, cursor }) => {
+    const current = await settings.read();
+    if (current.status !== 'ready' || current.revision !== revision)
+      throw Error('Connection changed. Reopen this issue.');
+    const config = current.values;
+    try {
+      return await historyPage(config, key, cursor, () =>
+        mcp.ensureConnection({
+          hostId: config.mcpHostId,
+          site: parseBoardUrl(config.boardUrl).site,
+        }),
+      );
+    } catch (e) {
+      if (
+        e instanceof Error &&
+        /^(Check token scopes|This MCP connection|MCP cannot)/.test(e.message)
+      )
+        throw e;
+      throw Error('Jira history unavailable. Check your connection and issue access.');
+    }
+  });
   server.handle(listWorklogs, async ({ key, revision, cursor }, { paseo }) => {
     const { scope, config } = await operationContext(revision, true);
     return queue(paseo).read(scope, async () => {
