@@ -325,7 +325,9 @@ Paseo 0.15.3/macOS arm64 loaded the feature and displayed three related issues w
 
 ## Next-version quick filters (7 November 2026)
 
-Shared filtering covers labels, priority, type, parent and fix version, with OR within a field and AND across fields. Saved views include literal key/title search, are stored per board in host settings, and are shared by clients of that host. Tests cover missing values after refresh, defaults for existing settings, all three connection modes, restoration after navigation, deletion, compact light-theme layout and save failure.
+Shared filtering covers labels, priority, type, parent, fix version and workspace activity, with OR within a field and AND across fields. Saved searches and filters are shared per board on the host. Layout snapshots stay on the device.
+
+`saved-views.cy.tsx` covers creating, updating and restoring views across all three connection modes, compact screens, failed saves, legacy views and resetting sizing while preserving tag visibility. `view-layouts.test.ts` checks separation of shared and personal data, storage failures, missing columns and isolation across boards, users and hosts.
 
 Paseo 0.15.3 on macOS arm64 loaded the updated plugin and displayed the new controls. Selecting a label reduced the board from 28 to 1 issue; clearing restored 28. No Jira writes were performed. Cross-transport behavior and save failure were exercised with mocked component RPCs, not live transport switching.
 

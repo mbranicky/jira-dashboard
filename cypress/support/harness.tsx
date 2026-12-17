@@ -107,6 +107,7 @@ export function Harness({
   mcpWrites = false,
   mode = 'modal',
   failSave = false,
+  views = [],
   light = false,
   preview = false,
   mappingItems = [],
@@ -117,6 +118,7 @@ export function Harness({
   mcpWrites?: boolean;
   mode?: 'modal' | 'panel';
   failSave?: boolean;
+  views?: unknown[];
   light?: boolean;
   preview?: boolean;
   mappingItems?: unknown[];
@@ -177,7 +179,7 @@ export function Harness({
           envPath: '/example/jira.env',
           refreshSeconds: 300,
         },
-        dashboard: { detailsView: mode },
+        dashboard: { detailsView: mode, viewsByBoard: { [site + '/boards/1']: views } },
         mappings: { items: mappingItems },
       }}
     >

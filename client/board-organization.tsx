@@ -16,10 +16,12 @@ const store = createDeviceStore(
 );
 export function useOrganization(host: string, board: string, user?: string) {
   const scope = JSON.stringify([host, board, user]);
-  const { values } = useSyncExternalStore(store.subscribe, () => store.read(scope));
+  const { values, durable } = useSyncExternalStore(store.subscribe, () => store.read(scope));
   const update = (patch: Partial<Organization>) => store.update(scope, { ...values, ...patch });
   return {
     ...values,
+    scope,
+    durable,
     update,
     toggle: (key: string) =>
       update({
@@ -57,6 +59,7 @@ export function OrganizationMenu({
         accessibilityRole="button"
         accessibilityLabel={label}
         accessibilityState={{ selected, disabled }}
+        aria-pressed={selected}
         disabled={disabled}
         onPress={() => {
           apply();
@@ -142,6 +145,9 @@ export function OrganizationMenu({
             undefined,
             !collapsed.length,
           )}
+          {model.sizing
+            ? row('Use default card sizing', 'RotateCcw', () => update({ sizing: undefined }))
+            : null}
         </View>
       </View>
     </OverlayMenu>

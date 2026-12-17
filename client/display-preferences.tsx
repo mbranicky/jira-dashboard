@@ -1,3 +1,4 @@
+import type { useOrganization } from './board-organization';
 import { ResponsiveSelect } from './responsive-select';
 import { useSyncExternalStore } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
@@ -7,9 +8,27 @@ import { localDraftStorage } from './web';
 import { type SettingsTheme } from './settings-ui';
 import { IssueCard } from './issue-card';
 const store = createDisplayStore(localDraftStorage);
-export function useDisplayPreferences(hostId: string) {
+export function useDisplayPreferences(
+  hostId: string,
+  organization: ReturnType<typeof useOrganization>,
+) {
   const snapshot = useSyncExternalStore(store.subscribe, () => store.read(hostId));
-  return { ...snapshot, update: (values: DisplayPreferences) => store.update(hostId, values) };
+  const sizing = organization.sizing;
+  const values = { ...snapshot.values, ...sizing };
+  return {
+    values,
+    hostId,
+    boardSizing: !!sizing,
+    durable: snapshot.durable && (!sizing || organization.durable),
+    update: (next: DisplayPreferences) => {
+      if (!sizing) return store.update(hostId, next);
+      const { density, columnWidth, showParent, showTags } = next;
+      if (density !== values.density || columnWidth !== values.columnWidth)
+        organization.update({ sizing: { density, columnWidth } });
+      if (showParent !== values.showParent || showTags !== values.showTags)
+        store.update(hostId, { ...snapshot.values, showParent, showTags });
+    },
+  };
 }
 const sample = {
   key: 'DEMO-42',
@@ -24,14 +43,14 @@ const sample = {
   labels: ['experience'],
 };
 export function DisplayPreferencesControls({
-  hostId,
+  display,
   theme,
 }: {
-  hostId: string;
+  display: ReturnType<typeof useDisplayPreferences>;
   theme: SettingsTheme;
 }) {
   const compact = useWindowDimensions().width < 760;
-  const { values, update, durable } = useDisplayPreferences(hostId);
+  const { values, update, durable } = display;
   const c = theme.colors;
   return (
     <View style={{ gap: 10 }}>
@@ -43,7 +62,9 @@ export function DisplayPreferencesControls({
       </Text>
       <Text style={{ fontSize: 12, color: c.foregroundMuted }}>
         {durable
-          ? 'Saved on this device for this host.'
+          ? display.boardSizing
+            ? 'Card spacing and column width apply to this board. Other settings apply across this host.'
+            : 'Saved on this device for this host.'
           : 'Kept for this session only; device storage is unavailable.'}{' '}
         Other users are unaffected.
       </Text>
@@ -107,7 +128,7 @@ export function DisplayPreferencesControls({
           <IssueCard
             display={values}
             preview
-            hostId={hostId}
+            hostId={display.hostId}
             theme={theme}
             navigation={undefined}
             issue={sample}

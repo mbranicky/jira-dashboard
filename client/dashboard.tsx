@@ -511,7 +511,6 @@ type OptimisticMove = {
 function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
   const operations = useOperations();
   const [focusDirection, setFocusDirection] = useState<'previous' | 'next'>();
-  const display = useDisplayPreferences(host.id);
   const boardScroll = useRef<ScrollView>(null);
   const keyboardRoot = useRef<View>(null);
   useEffect(() => bindBoardKeyboard(keyboardRoot.current));
@@ -754,6 +753,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
           []),
   );
   const organization = useOrganization(host.id, sprintKey, data?.user.displayName);
+  const display = useDisplayPreferences(host.id, organization);
   const initialLoading =
     settings.status === 'loading' ||
     preferences.status === 'loading' ||
@@ -782,7 +782,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
           </View>
         ) : null}
         {!mappingProject ? (
-          <DashboardPreferences hostId={host.id} theme={theme} layout={layout} />
+          <DashboardPreferences display={display} theme={theme} layout={layout} />
         ) : null}
         {!mappingProject ? (
           <ConnectionEditor
@@ -874,95 +874,109 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
       targets={collapseTargets(data.columns, columnKeys, data.issues)}
     />
   ) : null;
-  const renderToolbar = (filterActions: import('react').ReactNode) => (
+  const renderToolbar = (
+    filterActions: import('react').ReactNode,
+    viewsAction: import('react').ReactNode,
+  ) => (
     <SavedBoards theme={theme} compact={layout.compact} onSelected={() => setSelected(undefined)}>
       {data ? (
-        <View style={{ width: 260, maxWidth: '100%', flexGrow: layout.compact ? 1 : 0, gap: 4 }}>
-          <OverlayMenu
-            open={sprintMenu}
-            onOpenChange={setSprintMenu}
-            theme={theme}
-            trigger={(toggle) => (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Select sprint"
-                accessibilityState={{ expanded: sprintMenu }}
-                onPress={toggle}
-                style={({ pressed }) => ({
-                  minHeight: layout.compact ? 44 : 34,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 9,
-                  paddingHorizontal: 12,
-                  borderRadius: radii.control,
-                  borderWidth: 1,
-                  borderColor: theme.colors.border,
-                  backgroundColor: pressed ? theme.colors.surface2 : theme.colors.surface1,
-                })}
-              >
-                <Icon name="CalendarDays" size={16} color={theme.colors.accent} />
-                <Text numberOfLines={1} style={{ ...text, fontSize: 13, flex: 1 }}>
-                  {data.sprints.find((s) => s.id === data.selectedSprintId)?.name ??
-                    'Select sprint'}
-                </Text>
-                {sprint === undefined ? (
-                  <Text style={{ color: theme.colors.accent, fontSize: 11, fontWeight: '400' }}>
-                    Auto
-                  </Text>
-                ) : null}
-                <Icon
-                  name={sprintMenu ? 'ChevronUp' : 'ChevronDown'}
-                  size={15}
-                  color={theme.colors.foregroundMuted}
-                />
-              </Pressable>
-            )}
-          >
-            <ScrollView
-              nestedScrollEnabled
-              style={{ maxHeight: 220, padding: 4, backgroundColor: theme.colors.surface1 }}
-            >
-              {[
-                { label: 'Follow active sprint', value: 'auto' },
-                ...data.sprints
-                  .filter((s) => s.state === 'active' || s.state === 'future')
-                  .sort(
-                    (a, b) =>
-                      Number(b.state === 'active') - Number(a.state === 'active') || b.id - a.id,
-                  )
-                  .map((s) => ({ label: `${s.name} · ${s.state}`, value: String(s.id) })),
-              ].map((option) => (
+        <View
+          style={{
+            width: layout.compact ? '100%' : 260,
+            maxWidth: '100%',
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+          }}
+        >
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <OverlayMenu
+              open={sprintMenu}
+              onOpenChange={setSprintMenu}
+              theme={theme}
+              trigger={(toggle) => (
                 <Pressable
-                  key={option.value}
                   accessibilityRole="button"
-                  accessibilityState={{
-                    selected: option.value === (sprint === undefined ? 'auto' : String(sprint)),
-                  }}
-                  disabled={preferences.status !== 'ready' || preferences.saving}
-                  onPress={() => {
-                    void setSprint(option.value === 'auto' ? undefined : Number(option.value));
-                    setSprintMenu(false);
-                  }}
+                  accessibilityLabel="Select sprint"
+                  accessibilityState={{ expanded: sprintMenu }}
+                  onPress={toggle}
                   style={({ pressed }) => ({
                     minHeight: layout.compact ? 44 : 34,
-                    paddingHorizontal: 8,
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 8,
-                    borderRadius: radii.menuItem,
-                    backgroundColor: pressed ? theme.colors.surface2 : 'transparent',
+                    gap: 9,
+                    paddingHorizontal: 12,
+                    borderRadius: radii.control,
+                    borderWidth: 1,
+                    borderColor: theme.colors.border,
+                    backgroundColor: pressed ? theme.colors.surface2 : theme.colors.surface1,
                   })}
                 >
-                  <View style={{ width: 16 }}>
-                    {option.value === (sprint === undefined ? 'auto' : String(sprint)) ? (
-                      <Icon name="Check" size={15} color={theme.colors.accent} />
-                    ) : null}
-                  </View>
-                  <Text style={{ ...text, fontSize: 13, flex: 1 }}>{option.label}</Text>
+                  <Icon name="CalendarDays" size={16} color={theme.colors.accent} />
+                  <Text numberOfLines={1} style={{ ...text, fontSize: 13, flex: 1 }}>
+                    {data.sprints.find((s) => s.id === data.selectedSprintId)?.name ??
+                      'Select sprint'}
+                  </Text>
+                  {sprint === undefined ? (
+                    <Text style={{ color: theme.colors.accent, fontSize: 11, fontWeight: '400' }}>
+                      Auto
+                    </Text>
+                  ) : null}
+                  <Icon
+                    name={sprintMenu ? 'ChevronUp' : 'ChevronDown'}
+                    size={15}
+                    color={theme.colors.foregroundMuted}
+                  />
                 </Pressable>
-              ))}
-            </ScrollView>
-          </OverlayMenu>
+              )}
+            >
+              <ScrollView
+                nestedScrollEnabled
+                style={{ maxHeight: 220, padding: 4, backgroundColor: theme.colors.surface1 }}
+              >
+                {[
+                  { label: 'Follow active sprint', value: 'auto' },
+                  ...data.sprints
+                    .filter((s) => s.state === 'active' || s.state === 'future')
+                    .sort(
+                      (a, b) =>
+                        Number(b.state === 'active') - Number(a.state === 'active') || b.id - a.id,
+                    )
+                    .map((s) => ({ label: `${s.name} · ${s.state}`, value: String(s.id) })),
+                ].map((option) => (
+                  <Pressable
+                    key={option.value}
+                    accessibilityRole="button"
+                    accessibilityState={{
+                      selected: option.value === (sprint === undefined ? 'auto' : String(sprint)),
+                    }}
+                    disabled={preferences.status !== 'ready' || preferences.saving}
+                    onPress={() => {
+                      void setSprint(option.value === 'auto' ? undefined : Number(option.value));
+                      setSprintMenu(false);
+                    }}
+                    style={({ pressed }) => ({
+                      minHeight: layout.compact ? 44 : 34,
+                      paddingHorizontal: 8,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 8,
+                      borderRadius: radii.menuItem,
+                      backgroundColor: pressed ? theme.colors.surface2 : 'transparent',
+                    })}
+                  >
+                    <View style={{ width: 16 }}>
+                      {option.value === (sprint === undefined ? 'auto' : String(sprint)) ? (
+                        <Icon name="Check" size={15} color={theme.colors.accent} />
+                      ) : null}
+                    </View>
+                    <Text style={{ ...text, fontSize: 13, flex: 1 }}>{option.label}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </OverlayMenu>
+          </View>
+          {layout.compact ? viewsAction : null}
         </View>
       ) : null}
       <View
@@ -1026,6 +1040,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
           ) : null}
         </View>
         {filterActions}
+        {layout.compact && data ? null : viewsAction}
         {layout.compact ? null : layoutMenu}
         {data?.selectedSprintId ? (
           <AttentionInbox
@@ -1237,6 +1252,10 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
           {
             <BoardFilterBar
               resetKey={sprintKey}
+              organization={organization}
+              display={display.values}
+              columnKeys={columnKeys}
+              layoutReady={!!data}
               theme={theme}
               issues={data?.issues ?? []}
               filters={filters}
