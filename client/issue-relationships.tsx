@@ -1,41 +1,26 @@
 import { radii } from './radii';
 import { IconAction } from './icon-action';
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useState, useEffect } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { useSettings } from '@getpaseo/plugin/client';
 import { connection } from '../shared/contracts';
 import type { Relationships } from '../shared/relationships';
 import { SectionHeading } from './section-heading';
 import { type SettingsTheme } from './settings-ui';
 import { openExternal } from './web';
-export function IssueRelationships({
+export function RelationshipList({
+  onInspect,
   value,
   theme,
 }: {
+  onInspect: (key: string) => void;
   value?: Relationships;
   theme: SettingsTheme;
 }) {
+  const [hover, setHover] = useState<string>();
   const [expanded, setExpanded] = useState(true);
-  const [error, setError] = useState('');
-  const settings = useSettings(connection);
+  const { error, open } = useRelatedJiraLink();
   const c = theme.colors;
-  async function open(key: string) {
-    setError('');
-    try {
-      if (settings.status !== 'ready') throw Error();
-      const site = new URL(settings.values.boardUrl);
-      if (
-        site.protocol !== 'https:' ||
-        !site.hostname.endsWith('.atlassian.net') ||
-        site.username ||
-        site.password
-      )
-        throw Error();
-      await openExternal(`${site.origin}/browse/${encodeURIComponent(key)}`);
-    } catch {
-      setError('Could not open related issue in Jira.');
-    }
-  }
   return (
     <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: c.border, paddingTop: 14 }}>
       <SectionHeading
@@ -59,19 +44,33 @@ export function IssueRelationships({
               testID="related-issue-card"
               key={`${item.relationship}/${item.key}`}
               style={{
-                padding: 12,
+                paddingRight: 6,
                 borderRadius: radii.card,
                 backgroundColor: c.surface1,
                 flexDirection: 'row',
-                alignItems: 'flex-start',
+                alignItems: 'center',
                 gap: 8,
               }}
             >
-              <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Inspect related issue ${item.key} · ${item.summary}`}
+                onHoverIn={() => setHover(item.key)}
+                onHoverOut={() => setHover(undefined)}
+                onPress={() => onInspect(item.key)}
+                style={({ pressed }) => ({
+                  flex: 1,
+                  minWidth: 0,
+                  gap: 6,
+                  padding: 12,
+                  borderRadius: radii.card,
+                  backgroundColor: pressed || hover === item.key ? c.surface2 : 'transparent',
+                })}
+              >
                 <View
                   style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}
                 >
-                  <Text selectable style={{ color: c.accent, fontSize: 12, fontWeight: '400' }}>
+                  <Text style={{ color: c.accent, fontSize: 12, fontWeight: '400' }}>
                     {item.key}
                   </Text>
                   <Text style={{ color: c.foregroundMuted, fontSize: 12 }}>
@@ -91,10 +90,10 @@ export function IssueRelationships({
                     </Text>
                   </View>
                 </View>
-                <Text selectable style={{ color: c.foreground, fontSize: 14, lineHeight: 20 }}>
+                <Text style={{ color: c.foreground, fontSize: 14, lineHeight: 20 }}>
                   {item.summary}
                 </Text>
-              </View>
+              </Pressable>
               <IconAction
                 theme={theme}
                 icon="ExternalLink"
@@ -112,4 +111,29 @@ export function IssueRelationships({
       ) : null}
     </View>
   );
+}
+
+export function useRelatedJiraLink(current?: string) {
+  const [error, setError] = useState('');
+  const settings = useSettings(connection);
+  useEffect(() => setError(''), [current]);
+
+  async function open(key: string) {
+    setError('');
+    try {
+      if (settings.status !== 'ready') throw Error();
+      const site = new URL(settings.values.boardUrl);
+      if (
+        site.protocol !== 'https:' ||
+        !site.hostname.endsWith('.atlassian.net') ||
+        site.username ||
+        site.password
+      )
+        throw Error();
+      await openExternal(`${site.origin}/browse/${encodeURIComponent(key)}`);
+    } catch {
+      setError('Could not open related issue in Jira.');
+    }
+  }
+  return { error, open };
 }

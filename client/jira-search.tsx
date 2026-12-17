@@ -7,8 +7,7 @@ import { searchIssues, type SearchPage } from '../shared/issue-search';
 import { type, fieldStyle, useControlHeight } from './design';
 import { Action, type SettingsTheme } from './settings-ui';
 import { IconAction } from './icon-action';
-import { IssueFields } from './issue-fields';
-import { JiraContent } from './jira-content';
+import { IssueRelationships, ReadOnlyIssue } from './related-inspector';
 import { OverlayMenu } from './overlay-menu';
 import { openExternal } from './web';
 
@@ -130,28 +129,13 @@ function SearchPanel({ theme, revision }: Props) {
         </View>
         {notice}
         {detail ? (
-          <View style={{ gap: 12 }}>
-            <Text style={meta}>
-              {selected} · {detail.issue.type} · {detail.issue.status}
-            </Text>
-            <Text selectable style={{ ...type.section, color: c.foreground, fontWeight: '600' }}>
-              {detail.issue.summary}
-            </Text>
-            <IssueFields
-              issue={detail.issue}
-              details={detail.details}
+          <ReadOnlyIssue detail={detail} theme={theme} open={open}>
+            <IssueRelationships
+              source={selected}
+              value={detail.details.relationships}
               theme={theme}
-              site={detail.site}
             />
-            <Text style={{ ...type.body, color: c.foreground, fontWeight: '600' }}>
-              Description
-            </Text>
-            <JiraContent
-              theme={theme}
-              blocks={detail.details.richDescription ?? []}
-              onOpenJira={open}
-            />
-          </View>
+          </ReadOnlyIssue>
         ) : busy ? (
           <Text style={meta}>Loading {selected}…</Text>
         ) : null}

@@ -4,7 +4,7 @@ import { type } from './design';
 import { OperationsProvider, OperationFeedback } from './operations';
 import { IconAction } from './icon-action';
 import { IssueMeta } from './issue-meta';
-import { IssueRelationships } from './issue-relationships';
+import { IssueRelationships } from './related-inspector';
 import { IssueFields } from './issue-fields';
 import { JiraContent } from './jira-content';
 import { SectionHeading } from './section-heading';
@@ -195,7 +195,11 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
                 />
               </View>
             </View>
-            <IssueRelationships value={data.details.relationships} theme={theme} />
+            <IssueRelationships
+              source={data.issue.key}
+              value={data.details.relationships}
+              theme={theme}
+            />
             <View style={{ borderTopWidth: 1, borderTopColor: c.border, paddingTop: 16, gap: 16 }}>
               {readOnly ? (
                 <>
