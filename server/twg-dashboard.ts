@@ -155,6 +155,18 @@ export function createTwgDashboard(
   }
   return {
     fetchBoard,
+    async search(config: Connection, jql: string, limit: number, cursor?: string) {
+      const { site } = parseBoardUrl(config.boardUrl);
+      const cli = make(config.twgExecutable);
+      active.add(cli);
+      try {
+        await cli.requireProfileSupport();
+        return await cli.queryIssues({ site, profile: config.twgProfile }, jql, limit, cursor);
+      } finally {
+        cli.close();
+        active.delete(cli);
+      }
+    },
     issue,
     columns: async (config: Connection, refresh = false) => {
       if (refresh) cache.clear();

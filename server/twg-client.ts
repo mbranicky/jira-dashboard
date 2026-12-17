@@ -184,6 +184,28 @@ export class TwgConnection {
       value.profile,
     ]);
   }
+  queryIssues(
+    target: { site: string; profile: string },
+    jql: string,
+    limit: number,
+    cursor?: string,
+  ) {
+    return this.scoped(
+      [
+        'jira',
+        'workitem',
+        'query',
+        '--jql',
+        jql,
+        '--fields',
+        'key,summary,status',
+        '--first',
+        String(limit),
+        ...(cursor ? ['--after', cursor] : []),
+      ],
+      target,
+    );
+  }
   searchAssignedIssues(target: { site: string; profile: string }) {
     return this.scoped(
       [

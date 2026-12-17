@@ -488,8 +488,13 @@ export function descriptionBlocks(
 }
 
 export async function fetchWorkspaceIssue(config: Connection, key: string) {
-  assertRestConnection(config);
   if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(key)) throw new Error('Invalid Jira issue key.');
+  const get = await issueSearchReader(config);
+  const { site, id } = parseBoardUrl(config.boardUrl);
+  return readWorkspaceIssueByKey(get, site, key, await pointFields(get, id));
+}
+export async function issueSearchReader(config: Connection) {
+  assertRestConnection(config);
   const { site } = parseBoardUrl(config.boardUrl);
   const auth = () => loadCredentials(config.envPath);
   let cloudId: string;
@@ -503,13 +508,7 @@ export async function fetchWorkspaceIssue(config: Connection, key: string) {
   } catch {
     throw new Error('Cannot resolve this Jira site. Check the connection settings.');
   }
-  const get = createReader(cloudId, auth);
-  return readWorkspaceIssueByKey(
-    get,
-    site,
-    key,
-    await pointFields(get, parseBoardUrl(config.boardUrl).id),
-  );
+  return createReader(cloudId, auth);
 }
 export async function readWorkspaceIssueByKey(
   get: Read,
