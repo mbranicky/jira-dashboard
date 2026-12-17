@@ -32,6 +32,8 @@ export const boardFiltersSchema = z.object({
 export type BoardFilters = z.infer<typeof boardFiltersSchema>;
 export const emptyFilters = (): BoardFilters => boardFiltersSchema.parse({});
 export const savedViewSchema = z.object({
+  // Only an opaque identity crosses devices. Legacy views gain one on update.
+  id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(60),
   search: z.string().max(500),
   filters: boardFiltersSchema,

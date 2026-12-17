@@ -2,8 +2,12 @@ import { z } from 'zod';
 import type { Issue } from './contracts';
 import { activityKey, type WorkspaceActivity } from './workspace-activity';
 
+import { displayPreferencesSchema } from './display-preferences';
+
+export const sizingSchema = displayPreferencesSchema.pick({ density: true, columnWidth: true });
 export const organizationSchema = z.object({
   sort: z.enum(['jira', 'priority', 'key', 'activity']).default('jira'),
+  sizing: sizingSchema.optional(),
   collapsed: z.array(z.string()).default([]),
 });
 export type Organization = z.infer<typeof organizationSchema>;

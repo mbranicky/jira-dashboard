@@ -62,6 +62,10 @@ Click a column heading to collapse or expand it. **Board layout** sits beside Fi
 
 Sort cards within each column by priority, issue key or most recent workspace activity. Choose **Jira order** to restore the original order. The layout is saved per board on this device when local storage is available. Sorting never changes Jira rank. Dragging a card between columns still requests a Jira transition.
 
+Choose **Filters → Save as view** to share a search and filters with everyone using this board on the host. **Include layout on this device** also remembers sorting, collapsed columns, card spacing and desktop column width locally. Turn it off to keep your current layout when opening the view. Older views and views opened on a different device apply search and filters only.
+
+Open **Views** and use the pencil to update a view from the current board. **Restore board defaults** clears search and filters, expands all columns, returns to Jira order and uses your usual card sizing. It leaves saved views, tag and parent visibility, sprint selection and the details panel preference intact.
+
 Automatic refresh pauses while the app is hidden. If a refresh fails, the board keeps your last results and shows when it will retry. The wait doubles after each failure up to 15 minutes, or your configured interval if longer. You can refresh manually at any time. A successful refresh restores your usual schedule.
 
 ![Jira issue description in the resizable dashboard side panel](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.0.3/assets/details.png)

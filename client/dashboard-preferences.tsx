@@ -1,5 +1,5 @@
 import { radii } from './radii';
-import { DisplayPreferencesControls } from './display-preferences';
+import { DisplayPreferencesControls, type useDisplayPreferences } from './display-preferences';
 import { useSettings } from '@getpaseo/plugin/client';
 import type { PluginSurfaceProps } from '@getpaseo/plugin/client';
 import { Pressable, Text, View } from 'react-native';
@@ -8,10 +8,12 @@ import { dashboardPreferences } from '../shared/contracts';
 import { SectionTitle, Action } from './settings-ui';
 
 export function DashboardPreferences({
-  hostId,
+  display,
   theme,
   layout,
-}: Pick<PluginSurfaceProps, 'theme' | 'layout'> & { hostId: string }) {
+}: Pick<PluginSurfaceProps, 'theme' | 'layout'> & {
+  display: ReturnType<typeof useDisplayPreferences>;
+}) {
   const settings = useSettings(dashboardPreferences);
   const c = theme.colors;
   return (
@@ -34,7 +36,7 @@ export function DashboardPreferences({
       <View
         style={{ padding: 16, borderRadius: radii.surface, backgroundColor: c.surface1, gap: 16 }}
       >
-        <DisplayPreferencesControls hostId={hostId} theme={theme} />
+        <DisplayPreferencesControls display={display} theme={theme} />
       </View>
       <View
         style={{ padding: 16, borderRadius: radii.surface, backgroundColor: c.surface1, gap: 12 }}
