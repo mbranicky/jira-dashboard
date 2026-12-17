@@ -30,13 +30,11 @@ export function normalizeTwgBoard(
     throw new Error('TWG returned an unavailable sprint.');
   if (data.selectedSprintId === null && data.issues.length)
     throw new Error('TWG returned issues without a selected sprint.');
-  const statuses = new Set(data.columns.flatMap((c) => c.statusIds));
+  // Issues in statuses outside every column are kept; the client shows them under "Unmapped status".
   const keys = new Set<string>();
   for (const issue of data.issues) {
     if (issue.assigneeAccountId !== data.user.accountId)
       throw new Error('TWG returned an issue assigned to another user.');
-    if (!statuses.has(issue.statusId))
-      throw new Error('TWG issue status is not mapped to a board column.');
     if (keys.has(issue.key)) throw new Error('TWG returned duplicate issues.');
     keys.add(issue.key);
   }

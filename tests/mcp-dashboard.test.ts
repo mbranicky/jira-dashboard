@@ -196,7 +196,7 @@ test('cursor and offset pagination load every page and reject repeats or unconfi
     await assert.rejects(createMcpDashboard().fetchBoard(f.reader, url), /pagination|page|cursor/i);
   }
 });
-test('wrong board, ambiguous mappings, other assignees, unmapped statuses and missing tools fail closed', async () => {
+test('wrong board, ambiguous mappings, other assignees and missing tools fail closed', async () => {
   for (const configure of [
     (f: ReturnType<typeof fixture>) => f.setConfig({ ...board, id: 52 }),
     (f: ReturnType<typeof fixture>) =>
@@ -206,18 +206,6 @@ test('wrong board, ambiguous mappings, other assignees, unmapped statuses and mi
       }),
     (f: ReturnType<typeof fixture>) =>
       f.setPages([{ issues: [issue('TEST-2', 'another-user')], isLast: true }]),
-    (f: ReturnType<typeof fixture>) =>
-      f.setPages([
-        {
-          issues: [
-            {
-              ...issue(),
-              fields: { ...issue().fields, status: { id: 'unknown', name: 'Unknown' } },
-            },
-          ],
-          isLast: true,
-        },
-      ]),
     (f: ReturnType<typeof fixture>) => f.setTools(tools().slice(1)),
   ]) {
     const f = fixture();
@@ -230,6 +218,33 @@ test('wrong board, ambiguous mappings, other assignees, unmapped statuses and mi
     /configured Jira site/,
   );
   assert.equal(f.calls.length, 0);
+});
+test('MCP keeps issues whose status is not mapped to any board column', async () => {
+  const f = fixture();
+  f.setPages([
+    {
+      issues: [
+        issue(),
+        {
+          ...issue('TEST-2'),
+          fields: { ...issue().fields, status: { id: '10011', name: "Won't Fix" } },
+        },
+      ],
+      isLast: true,
+    },
+  ]);
+  const result = await createMcpDashboard(() => 0).fetchBoard(f.reader, url);
+  assert.deepEqual(
+    result.issues.map((i) => [i.key, i.statusId]),
+    [
+      ['TEST-1', '1'],
+      ['TEST-2', '10011'],
+    ],
+  );
+  assert.deepEqual(result.columns, [
+    { name: 'OPEN', statusIds: ['1', '2'] },
+    { name: 'DONE', statusIds: ['3'] },
+  ]);
 });
 test('failed reads do not poison cache and revoked connections do not serve cached boards', async () => {
   const f = fixture();
