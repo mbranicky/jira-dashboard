@@ -1,3 +1,4 @@
+import { JiraSearch } from './jira-search';
 import { OrganizationMenu, useOrganization } from './board-organization';
 import { sortIssues, collapseTargets } from '../shared/board-organization';
 import { ThemedSwitch } from './settings-ui';
@@ -976,6 +977,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
               </ScrollView>
             </OverlayMenu>
           </View>
+          {layout.compact ? <JiraSearch key={revision} revision={revision} theme={theme} /> : null}
           {layout.compact ? viewsAction : null}
         </View>
       ) : null}
@@ -1016,7 +1018,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
             onBlur={() => setSearchFocused(false)}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder={layout.compact ? 'Search' : 'Search issue key or title…'}
+            placeholder={layout.compact ? 'Filter board' : 'Filter board by issue key or title…'}
             placeholderTextColor={theme.colors.foregroundMuted}
             style={{
               ...text,
@@ -1039,6 +1041,9 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
             </Pressable>
           ) : null}
         </View>
+        {data && !layout.compact ? (
+          <JiraSearch key={revision} revision={revision} theme={theme} />
+        ) : null}
         {filterActions}
         {layout.compact && data ? null : viewsAction}
         {layout.compact ? null : layoutMenu}

@@ -1,3 +1,5 @@
+import { discoverIssues } from './server/issue-search';
+import { searchIssues } from './shared/issue-search';
 import { createBoardReader } from './server/board-refresh';
 import {
   readEditFields,
@@ -95,6 +97,7 @@ import {
   fetchProjectStatuses,
   issueSession,
   fetchWorkspaceIssue,
+  issueSearchReader,
 } from './server/jira';
 import type { PluginServerContext } from '@getpaseo/plugin/server';
 import {
@@ -708,9 +711,26 @@ export default function contribute(server: PluginServerContext) {
     if (current.status !== 'ready') throw new Error('Configure the Jira connection first.');
     return savedWorkspaceIssues(paseo, current.values, workspaceId, candidates);
   });
-  server.handle(readWorkspaceIssue, async ({ key }) => {
+  server.handle(searchIssues, async (input) => {
+    const current = await settings.read();
+    if (current.status !== 'ready' || current.revision !== input.revision)
+      throw Error('Connection changed. Refresh the board and search again.');
+    const config = current.values;
+    return discoverIssues(config, input, {
+      rest: issueSearchReader,
+      twg: twgDashboard.search,
+      mcp: () =>
+        mcp.ensureConnection({
+          hostId: config.mcpHostId,
+          site: parseBoardUrl(config.boardUrl).site,
+        }),
+    });
+  });
+  server.handle(readWorkspaceIssue, async ({ key, revision }) => {
     const current = await settings.read();
     if (current.status !== 'ready') throw new Error('Configure the Jira connection first.');
+    if (revision !== undefined && revision !== current.revision)
+      throw Error('Connection changed. Refresh the board and search again.');
     if (current.values.transport === 'mcp') {
       const site = parseBoardUrl(current.values.boardUrl).site;
       return readMcpIssue(

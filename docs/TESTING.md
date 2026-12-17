@@ -1,5 +1,9 @@
 # Testing Jira Sprint Workspace
 
+## Jira search (DEV-25)
+
+Run `node --import tsx --test tests/issue-search.test.ts` for query validation and REST, MCP and TWG pagination. Run `npm run test:ui -- --spec cypress/component/jira-search.cy.tsx` for the desktop and compact read-only flows with simulated RPCs. In Paseo, filter the board, inspect an issue outside the sprint, return to the same result page and close search. Verify the original filter and sprint remain intact. No Jira changes are required.
+
 ## 2.0.3 / Paseo 0.21.2 verification — 2026-12-13
 
 Support advances to the latest two stable Paseo release lines, 0.20.x and 0.21.x (`>=0.20.0 <0.22.0`). The root locked SDK is 0.20.0. The 0.20.0 minimum passes formatting, both typechecks, 409 backend tests (three Windows-only skips on macOS), secret scan and package checks, and all 352 Chrome tests. Exact plugin/client SDK 0.21.2 passes `npm run check` and all 352 Chrome tests in a separate checkout. A production-only package build reports zero vulnerabilities, and the extracted plugin installs and reloads as `running` in an isolated Paseo 0.21.2 daemon on a loopback port. Installed desktop and CLI are 0.21.2; the daily daemon remained stopped. No Jira writes were made. The release verifier and final tarball verification remain.

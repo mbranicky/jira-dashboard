@@ -193,7 +193,7 @@ export const workspaceIssueLink = defineRpc({
 });
 export const readWorkspaceIssue = defineRpc({
   name: 'workspace.issue-read',
-  input: z.object({ key: workInput.shape.key }),
+  input: z.object({ key: workInput.shape.key, revision: z.string().optional() }),
   output: z
     .object({ site: z.string(), issue: issueSchema, details: issueDetailsSchema })
     .nullable(),
