@@ -112,7 +112,6 @@ export function BoardMoves({
   children,
   sprintId,
   theme,
-  onChanged,
   onOptimistic,
   site,
   disabled = false,
@@ -122,7 +121,6 @@ export function BoardMoves({
   site: string;
   sprintId: number;
   theme: PluginScreenProps['theme'];
-  onChanged: () => void;
   onOptimistic: (key: string, statusId: string | undefined, pending?: boolean) => void;
 }) {
   const read = useRpc(readMoves),
@@ -311,7 +309,6 @@ export function BoardMoves({
     } finally {
       lock(job.key, false);
       operations.refresh();
-      onChanged();
     }
   }
   const allowed = (_ids: string[]) =>

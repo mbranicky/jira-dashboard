@@ -202,7 +202,8 @@ On 2026-11-03, all 33 Cypress tests passed in Chrome 156 with Cypress 16.2.0 and
 
 ## Covered behavior
 
-- Initial column placeholders and loading indicator; background refresh retains cards; failed reads show errors.
+- Initial column placeholders and loading indicator. Background refresh retains cards and failed reads show errors.
+- `adaptive-refresh.cy.tsx` simulates rate limits, recovery, visibility changes and edits during slow reads for REST, Atlassian MCP and TWG. It checks the retry schedule, request counts, selected issue and scroll position. `tests/board-refresh.test.ts` checks request sharing and cleanup for each adapter.
 - Search/clear, sprint overlay placement and closed-sprint exclusion, independent tag expansion, long-column scrolling.
 - Modal open/close and Escape dismissal after the modal becomes active.
 - Panel resizing with a real drag; resize cursor; collapse/expand, remembered width/selection after navigation, ticket switching, scroll preservation, and draft retention.

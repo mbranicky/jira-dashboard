@@ -1,3 +1,4 @@
+import { useAppActive } from './refresh';
 import { FieldEditor } from './field-editor';
 import { type } from './design';
 import { OperationsProvider, OperationFeedback } from './operations';
@@ -44,6 +45,7 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
   const revision = settings.status === 'ready' ? settings.revision : '';
   const [descriptionExpanded, setDescriptionExpanded] = useState(true);
   const c = theme.colors;
+  const active = useAppActive();
   const paseo = usePaseo();
   const workspace = useWorkspace(workspaceId, (w) => ({ name: w.name, title: w.title }));
   const links = useRpc(workspaceIssueLink);
@@ -72,28 +74,30 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
       throw new Error('Too many agents to resolve this workspace.');
     },
     retry: false,
+    enabled: active,
     refetchInterval: 30000,
   });
   useEffect(() => {
+    if (!active) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const stop = paseo.agents.subscribe(() => {
       if (!timer)
         timer = setTimeout(() => {
           timer = undefined;
-          void agents.refetch();
+          void agents.refetch({ cancelRefetch: false });
         }, 1000);
     });
     return () => {
       stop();
       if (timer) clearTimeout(timer);
     };
-  }, [paseo, workspaceId, agents.refetch]);
+  }, [active, paseo, workspaceId, agents.refetch]);
   const names = [workspace?.name ?? '', workspace?.title ?? ''];
   const candidates = issueKeys([...names, ...(agents.data ?? [])]).sort();
   const saved = useQuery({
     queryKey: ['jira-workspace-link', workspaceId, candidates],
     queryFn: () => links({ workspaceId, candidates }),
-    enabled: !!workspace && agents.isSuccess,
+    enabled: active && !!workspace && agents.isSuccess,
     retry: false,
   });
   const detected = detectIssue(saved.data ?? [], names, agents.data ?? []);
@@ -101,7 +105,7 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
   const issue = useQuery({
     queryKey: ['jira-workspace-issue', host.id, revision, key],
     queryFn: () => read({ key: key! }),
-    enabled: settings.status === 'ready' && saved.isSuccess && !!key,
+    enabled: active && settings.status === 'ready' && saved.isSuccess && !!key,
     retry: false,
     staleTime: 60000,
   });
@@ -109,7 +113,7 @@ function WorkspaceIssueBody({ workspaceId, theme, host }: PluginWorkspacePanelPr
   const loading = !workspace || agents.isPending || saved.isPending || (!!key && issue.isPending);
   const data = issue.data;
   const refresh = () => {
-    void agents.refetch();
+    void agents.refetch({ cancelRefetch: false });
     void saved.refetch();
     if (key) void issue.refetch();
   };

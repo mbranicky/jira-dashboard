@@ -35,12 +35,11 @@ import { IssueCard } from './issue-card';
 import { MappingSettings } from './mappings';
 import { Icon } from '@getpaseo/plugin/client/ui';
 import {
-  useRpc,
   useSettings,
   type PluginScreenProps,
   type PluginSurfaceProps,
 } from '@getpaseo/plugin/client';
-import { useQuery } from '@tanstack/react-query';
+import { useBoardRefresh } from './refresh';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -56,7 +55,6 @@ import {
   connectionSchema,
   dashboardPreferences,
   mappings,
-  readBoard,
   type Connection,
 } from '../shared/contracts';
 import { openExternal } from './web';
@@ -529,7 +527,6 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
   const [availableWidth, setAvailableWidth] = useState(0);
   const settings = useSettings(connection);
   const projectMappings = useSettings(mappings);
-  const rpc = useRpc(readBoard);
   const [mappingProject, setMappingProject] = useState<string>();
   const [sprintMenu, setSprintMenu] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
@@ -583,14 +580,14 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
       : twgPreview
         ? !!settings.values.twgExecutable && !!settings.values.twgProfile
         : !!settings.values.envPath);
-  const board = useQuery({
-    queryKey: ['jira-board', host.id, sprintKey, revision, sprint],
-    queryFn: () => rpc(sprint ? { sprintId: sprint } : {}),
-    enabled: configured && !editing && preferences.status === 'ready',
-    retry: false,
-    refetchInterval: settings.status === 'ready' ? settings.values.refreshSeconds * 1000 : false,
-    refetchIntervalInBackground: false,
-  });
+  const { board, afterStart, nextAt } = useBoardRefresh(
+    host.id,
+    sprintKey,
+    revision,
+    sprint,
+    configured && !editing && preferences.status === 'ready',
+    settings.status === 'ready' ? settings.values.refreshSeconds : 60,
+  );
   const moveScope = JSON.stringify([host.id, sprintKey, revision, sprint]);
   const [optimisticMoves, setOptimisticMoves] = useState<Record<string, OptimisticMove>>({});
   useEffect(() => {
@@ -1160,7 +1157,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                 icon="RefreshCw"
                 label={board.isFetching ? 'Refreshing…' : 'Refresh'}
                 disabled={board.isFetching || !configured}
-                onPress={() => void board.refetch()}
+                onPress={() => void board.refetch({ cancelRefetch: false })}
               />
               <Action
                 theme={theme}
@@ -1205,7 +1202,8 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                     )}
                   </View>
                   <Text style={{ ...muted, fontSize: 11, fontVariant: ['tabular-nums'] }}>
-                    Updated {new Date(data.checkedAt).toLocaleTimeString()}
+                    {board.isError ? 'Last synced' : 'Updated'}{' '}
+                    {new Date(data.checkedAt).toLocaleTimeString()}
                   </Text>
                 </View>
               </View>
@@ -1272,11 +1270,14 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
             <Feedback theme={theme} kind="error">
               {board.error.message}
             </Feedback>
-            {data ? (
-              <Text style={muted}>
-                Showing the last successful snapshot. It may be out of date.
-              </Text>
-            ) : null}
+            <Text style={{ ...muted, fontSize: 12 }}>
+              {data ? 'Results may be out of date. ' : ''}
+              {board.isFetching
+                ? 'Retrying…'
+                : board.isPaused
+                  ? 'Waiting for a connection'
+                  : `Next retry at ${new Date(nextAt).toLocaleTimeString()}`}
+            </Text>
           </View>
         ) : null}
         {sprintSaveError ? (
@@ -1355,7 +1356,6 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                 site={data?.site ?? ''}
                 sprintId={data?.selectedSprintId ?? 0}
                 theme={theme}
-                onChanged={() => void board.refetch()}
               >
                 <ScrollView
                   ref={boardScroll}
@@ -1482,7 +1482,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                                           setLinkError('Could not open Jira. Please try again.'),
                                         );
                                       }}
-                                      onStarted={() => void board.refetch()}
+                                      onStarted={afterStart}
                                     />
                                   </DragIssue>
                                 ),
@@ -1559,7 +1559,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                     }
                   : undefined
               }
-              onStarted={() => void board.refetch()}
+              onStarted={afterStart}
               hostId={host.id}
               issue={currentIssue}
               sprintId={selected.sprintId}

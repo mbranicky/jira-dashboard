@@ -1,3 +1,4 @@
+import { useAppActive } from './refresh';
 import { FieldEditor } from './field-editor';
 import { MoveDiagnostics } from './move-diagnostics';
 import { type } from './design';
@@ -87,9 +88,12 @@ export function IssueDetails({
 }) {
   const [descriptionExpanded, setDescriptionExpanded] = useState(true);
   const read = useRpc(readIssueDetails);
+  const active = useAppActive();
   const query = useQuery({
+    enabled: active,
     queryKey: ['jira-issue-details', hostId, connectionRevision, issue.key, sprintId],
     queryFn: () => read({ key: issue.key, sprintId }),
+    staleTime: 30_000,
     retry: false,
   });
   const c = theme.colors;

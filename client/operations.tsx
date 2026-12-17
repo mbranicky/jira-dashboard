@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { refreshAfterChange, useAppActive } from './refresh';
+import { useRef, createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRpc, useSettings } from '@getpaseo/plugin/client';
@@ -64,9 +65,10 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
     recover = useRpc(recoverOperation),
     resume = useRpc(resumeOperations);
   const key = ['jira-operations', hostId, revision];
+  const active = useAppActive();
   const query = useQuery({
     queryKey: key,
-    enabled: !!revision && settings.status === 'ready' && !!settings.values.boardUrl,
+    enabled: active && !!revision && settings.status === 'ready' && !!settings.values.boardUrl,
     queryFn: async () => {
       const fresh = await read({ revision });
       const previous = cache.getQueryData<OperationFeed>(key);
@@ -95,22 +97,46 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
       query.state.data?.receipts.some(unresolvedOperation) ? 1500 : 15000,
     refetchIntervalInBackground: false,
   });
-  const signature = query.data?.receipts
-    .map((r) => `${r.id}:${r.state}:${r.reviewedAt ?? ''}:${r.observation?.statusId ?? ''}`)
-    .join('|');
+  // The initial feed is history. Only newly settled changes require fresh Jira data.
+  const previous = useRef<{ hostId: string; revision: string; feed: OperationFeed } | undefined>(
+    undefined,
+  );
   useEffect(() => {
-    if (signature) void cache.invalidateQueries({ queryKey: ['jira-board', hostId] });
-  }, [signature, cache, hostId]);
-  const confirmedEdits = query.data?.receipts
-    .filter((r) => r.kind === 'fields' && r.state === 'confirmed')
-    .map((r) => r.id)
-    .join('|');
-  useEffect(() => {
-    if (!confirmedEdits) return;
-    for (const name of ['jira-issue-details', 'jira-workspace-issue'])
-      void cache.invalidateQueries({ queryKey: [name, hostId, revision] });
-  }, [confirmedEdits, cache, hostId, revision]);
-  const record = (r: OperationReceipt) =>
+    const feed = query.data;
+    const prior = previous.current;
+    if (!feed) return;
+    previous.current = { hostId, revision, feed };
+    if (!prior || prior.hostId !== hostId || prior.revision !== revision) return;
+    const known = new Map(prior.feed.receipts.map((r) => [r.id, r]));
+    const affected = new Set<string>();
+    let refreshBoard = false;
+    for (const receipt of feed.receipts) {
+      const old = known.get(receipt.id);
+      if (
+        receipt.state === old?.state &&
+        receipt.reviewedAt === old.reviewedAt &&
+        receipt.observation?.statusId === old.observation?.statusId
+      )
+        continue;
+      if (pendingOperation(receipt)) continue;
+      if (receipt.kind === 'move') refreshBoard = true;
+      if (receipt.state !== 'confirmed' || old?.state === 'confirmed') continue;
+      if (receipt.kind === 'fields') refreshBoard = true;
+      if (['fields', 'move', 'worklog'].includes(receipt.kind)) affected.add(receipt.issueKey);
+    }
+    if (refreshBoard) refreshAfterChange(cache, ['jira-board', hostId, revision]);
+    for (const issueKey of affected)
+      for (const name of ['jira-issue-details', 'jira-workspace-issue'])
+        refreshAfterChange(cache, [name, hostId, revision, issueKey]);
+  }, [query.data, cache, hostId, revision]);
+  const record = (r: OperationReceipt) => {
+    // A fast mutation can finish before the first operation poll resolves.
+    if (previous.current?.revision !== revision || previous.current.hostId !== hostId)
+      previous.current = {
+        hostId,
+        revision,
+        feed: cache.getQueryData<OperationFeed>(key) ?? empty,
+      };
     cache.setQueryData<OperationFeed>(key, (old) => ({
       ...(old ?? empty),
       receipts: [
@@ -120,8 +146,9 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
           : r,
       ],
     }));
+  };
   const refresh = () => {
-    void query.refetch();
+    refreshAfterChange(cache, key);
   };
   async function ensure(id: string) {
     const receipt = cache.getQueryData<OperationFeed>(key)?.receipts.find((r) => r.id === id);
