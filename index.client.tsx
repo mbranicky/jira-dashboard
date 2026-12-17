@@ -11,7 +11,11 @@ function scoped<P extends { theme: import('./client/settings-ui').SettingsTheme 
 }
 import { WorkspaceIssue, OpenWorkspaceIssue } from './client/workspace-issue';
 import { MappingSettings } from './client/mappings';
-import type { PluginClientContext, PluginSidebarItemProps } from '@getpaseo/plugin/client';
+import type {
+  PluginClientContext,
+  PluginSidebarItemProps,
+  PluginSurfaceProps,
+} from '@getpaseo/plugin/client';
 import { SidebarRow } from '@getpaseo/plugin/client/ui';
 import { Dashboard, ConnectionSettings } from './client/dashboard';
 function Item({ currentScreen, openScreen }: PluginSidebarItemProps) {
@@ -42,7 +46,7 @@ export default function contribute(client: PluginClientContext) {
     id: 'mappings',
     title: 'Jira project mappings',
     icon: 'Folder',
-    Component: scoped(MappingSettings),
+    Component: scoped((props: PluginSurfaceProps) => <MappingSettings {...props} inSettingsTab />),
   });
   client.addScreen({
     id: 'mappings',

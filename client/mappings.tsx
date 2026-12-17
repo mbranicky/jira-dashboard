@@ -1,9 +1,9 @@
 import { ThemedSwitch } from './settings-ui';
-import { fieldStyle, useControlHeight } from './design';
+import { fieldStyle, ui, useControlHeight } from './design';
 import { radii } from './radii';
 import { StartStatusSelect } from './status-select';
 import { ResponsiveSelect } from './responsive-select';
-import { Action, SectionTitle, SettingsRow, Feedback } from './settings-ui';
+import { settingsSectionStyle, Action, SectionTitle, SettingsRow, Feedback } from './settings-ui';
 import { ProviderFields } from './provider-fields';
 import { usePaseo, useSettings, type PluginSurfaceProps } from '@getpaseo/plugin/client';
 import { Icon } from '@getpaseo/plugin/client/ui';
@@ -17,6 +17,8 @@ import {
   mappingFormSchema,
   type Mapping,
 } from '../shared/contracts';
+
+const destinationInset = { padding: 12, borderWidth: 1 };
 
 // Optional empty selections and absent values represent the same saved choice.
 function mappingSnapshot(items: Mapping[]) {
@@ -35,6 +37,7 @@ function mappingSnapshot(items: Mapping[]) {
 export function MappingSettings(
   props: Pick<PluginSurfaceProps, 'theme' | 'layout'> & {
     embedded?: boolean;
+    inSettingsTab?: boolean;
     prefillProjectKey?: string;
   },
 ) {
@@ -96,6 +99,7 @@ export function MappingSettings(
   );
 }
 function MappingEditor({
+  inSettingsTab,
   theme,
   layout,
   initial,
@@ -106,6 +110,7 @@ function MappingEditor({
   saved,
   clearSaved,
 }: Pick<PluginSurfaceProps, 'theme' | 'layout'> & {
+  inSettingsTab?: boolean;
   initial: Mapping[];
   baseline: Mapping[];
   save: (items: Mapping[]) => Promise<boolean>;
@@ -168,6 +173,8 @@ function MappingEditor({
                 ? 'RefreshCw'
                 : 'Check'
         }
+        flushLeft={label === 'Add mapping'}
+        paddingRight={label === 'Refresh projects' ? 0 : 12}
         primary={label === 'Save mappings' || label === 'Saving…'}
         danger={label === 'Remove'}
         disabled={disabled}
@@ -203,15 +210,7 @@ function MappingEditor({
     ]);
   }
   return (
-    <View
-      style={{
-        padding: layout.compact ? 16 : 24,
-        gap: 16,
-        maxWidth: 960,
-        width: '100%',
-        alignSelf: 'center',
-      }}
-    >
+    <View style={settingsSectionStyle(layout.compact, inSettingsTab)}>
       <View
         style={{
           flexDirection: 'row',
@@ -229,7 +228,9 @@ function MappingEditor({
             description="Choose where each Jira project starts work."
           />
         </View>
-        {button('Refresh projects', () => void projects.refetch(), projects.isFetching)}
+        <View>
+          {button('Refresh projects', () => void projects.refetch(), projects.isFetching)}
+        </View>
       </View>
       {projects.error ? (
         <Text accessibilityRole="alert" style={text}>
@@ -288,11 +289,10 @@ function MappingEditor({
               <View
                 key={index}
                 style={{
-                  padding: 12,
+                  ...destinationInset,
                   gap: 12,
                   borderRadius: radii.control,
                   backgroundColor: theme.colors.surface0,
-                  borderWidth: 1,
                   borderColor: theme.colors.border,
                 }}
               >
@@ -310,10 +310,10 @@ function MappingEditor({
                     paddingVertical: 4,
                     flexDirection: 'row',
                     alignItems: 'center',
-                    gap: 12,
+                    gap: 8,
                   }}
                 >
-                  <Icon name="GitBranch" size={20} color={theme.colors.accent} />
+                  <Icon name="GitBranch" size={ui.icon} color={theme.colors.accent} />
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={{ ...text, fontWeight: '400' }}>
                       {item.name.trim() || 'New mapping'}
@@ -503,6 +503,7 @@ function MappingEditor({
               theme={theme}
               icon="Plus"
               label="Add destination"
+              paddingLeft={destinationInset.padding + destinationInset.borderWidth}
               onPress={() => addDestination(items[indices[0]].jiraProjectKey)}
               disabled={!items[indices[0]].jiraProjectKey}
             />
