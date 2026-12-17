@@ -159,13 +159,10 @@ export function createMcpDashboard(
       name: c.name,
       statusIds: c.statuses.map((s) => s.id),
     }));
-    const statuses = new Set(columns.flatMap((c) => c.statusIds));
     const issues = raw.map((issue) => {
       const f = issue.fields;
       if (f.assignee?.accountId !== binding.accountId)
         throw new Error('MCP returned an issue assigned to another user.');
-      if (!statuses.has(f.status.id))
-        throw new Error('MCP returned an unmapped issue status. Refresh the board configuration.');
       return {
         key: issue.key,
         summary: f.summary,
