@@ -117,11 +117,15 @@ for (const transport of ['rest', 'mcp', 'twg'] as const) {
       cy.get(scroll).should('have.prop', 'scrollTop', 250);
       cy.get(refresh).click();
       cy.wrap(gate).should((g) => expect(g.release).to.be.a('function'));
-      cy.tick(15000);
+      cy.get('[aria-label="Jira operations"]').click();
+      const menu = '[data-testid="popover-Jira operations"]';
       cy.wait('@poll');
+      // The next interval starts when React Query finishes processing this poll.
+      cy.get(menu).should('contain.text', 'TEST-2 · Field edit');
       cy.get('@details.all').should('have.length', 1);
       cy.tick(15000);
       cy.wait('@poll');
+      cy.get(menu).should('contain.text', 'TEST-1 · Field edit');
       cy.wait('@details');
       cy.then(() => {
         expect(reads).to.equal(2);
