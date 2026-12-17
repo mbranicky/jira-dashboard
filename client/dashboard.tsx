@@ -1,3 +1,5 @@
+import { OrganizationMenu, useOrganization } from './board-organization';
+import { sortIssues, collapseTargets } from '../shared/board-organization';
 import { ThemedSwitch } from './settings-ui';
 import { fieldStyle, useControlHeight } from './design';
 import { DetailsPanel } from './details-panel';
@@ -709,7 +711,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
     setBatch((previous) => {
       if (!previous || previous.scope !== batchScope) return previous;
       if (extend && previous.anchor) {
-        const shown = layout.compact ? columns.slice(selectedColumn, selectedColumn + 1) : columns;
+        const shown = layout.compact ? columns.slice(selectedColumn, selectedColumn + 1) : expanded;
         const order = issuesInBoardOrder(filtered, shown).map((issue) => issue.key);
         const start = order.indexOf(previous.anchor),
           end = order.indexOf(key);
@@ -751,6 +753,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
       : (data?.issues.flatMap((issue) => (issue.linkedWorkspace ? [issue.linkedWorkspace] : [])) ??
           []),
   );
+  const organization = useOrganization(host.id, sprintKey, data?.user.displayName);
   const initialLoading =
     settings.status === 'loading' ||
     preferences.status === 'loading' ||
@@ -799,7 +802,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
         />
       </ScrollView>
     );
-  const filtered =
+  const matches =
     data?.issues.filter((i) =>
       matchesBoardView(
         i,
@@ -808,6 +811,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
         i.linkedWorkspace ? activity.data?.[activityKey(i.linkedWorkspace)] : undefined,
       ),
     ) ?? [];
+  const filtered = sortIssues(matches, organization.sort, activity.data);
   const columns = data ? [...data.columns] : [];
   if (data && filtered.some((i) => !data.columns.some((c) => c.statusIds.includes(i.statusId))))
     columns.push({
@@ -821,6 +825,12 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
     index === data?.columns.length
       ? 'unmapped'
       : JSON.stringify([c.name, ...c.statusIds.slice().sort()]),
+  );
+  const expanded = columns.filter(
+    (_, index) => !organization.collapsed.includes(columnKeys[index]),
+  );
+  const visible = filtered.filter((issue) =>
+    expanded.some((column) => column.statusIds.includes(issue.statusId)),
   );
   const selectedColumn = Math.max(
     0,
@@ -840,7 +850,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
     selected?.issue;
   const showEmptyPanel =
     presentation === 'panel' && (selectionGone || (!selected && emptyPanelBoard === sprintKey));
-  const detailNav = issueNavigation(filtered, columns, currentIssue?.key ?? '');
+  const detailNav = issueNavigation(filtered, expanded, currentIssue?.key ?? '');
   const goToIssue = (issue: typeof currentIssue, direction?: 'previous' | 'next') => {
     if (issue && data?.selectedSprintId) {
       setFocusDirection(direction);
@@ -855,7 +865,15 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
   const inboxScope =
     'jira-attention:v1:' + JSON.stringify([host.id, data?.site, data?.user.displayName]);
   const hiddenCount =
-    selection?.keys.filter((key) => !filtered.some((issue) => issue.key === key)).length ?? 0;
+    selection?.keys.filter((key) => !visible.some((issue) => issue.key === key)).length ?? 0;
+  const layoutMenu = data ? (
+    <OrganizationMenu
+      theme={theme}
+      compact={layout.compact}
+      model={organization}
+      targets={collapseTargets(data.columns, columnKeys, data.issues)}
+    />
+  ) : null;
   const renderToolbar = (filterActions: import('react').ReactNode) => (
     <SavedBoards theme={theme} compact={layout.compact} onSelected={() => setSelected(undefined)}>
       {data ? (
@@ -984,7 +1002,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
             onBlur={() => setSearchFocused(false)}
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder="Search issue key or title…"
+            placeholder={layout.compact ? 'Search' : 'Search issue key or title…'}
             placeholderTextColor={theme.colors.foregroundMuted}
             style={{
               ...text,
@@ -1008,6 +1026,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
           ) : null}
         </View>
         {filterActions}
+        {layout.compact ? null : layoutMenu}
         {data?.selectedSprintId ? (
           <AttentionInbox
             key={JSON.stringify([inboxScope, revision, data.selectedSprintId])}
@@ -1086,14 +1105,14 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                     key={JSON.stringify([
                       batchScope,
                       selection.keys.map((key) => [
-                        filtered.find((i) => i.key === key),
+                        visible.find((i) => i.key === key),
                         data.issues.some((i) => i.key === key),
                       ]),
                       data.columns,
                     ])}
                     theme={theme}
                     keys={selection.keys}
-                    visible={filtered}
+                    visible={visible}
                     board={data}
                     revision={revision}
                     refreshing={board.isFetching}
@@ -1152,6 +1171,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
             <View
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' }}
             >
+              {layout.compact ? layoutMenu : null}
               <Action
                 theme={theme}
                 icon="RefreshCw"
@@ -1368,14 +1388,23 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                 >
                   {columns.map((c, index) => {
                     if (layout.compact && index !== selectedColumn) return null;
+                    const collapsed = organization.collapsed.includes(columnKeys[index]);
                     const issues = filtered.filter((i) => c.statusIds.includes(i.statusId));
                     return (
-                      <DropColumn key={index} statusIds={c.statusIds} compact={layout.compact}>
+                      <DropColumn
+                        key={columnKeys[index]}
+                        statusIds={c.statusIds}
+                        compact={layout.compact}
+                      >
                         {(hovered) => (
                           <View
                             testID={`column-surface-${index}`}
                             style={{
-                              width: layout.compact ? '100%' : display.values.columnWidth,
+                              width: layout.compact
+                                ? '100%'
+                                : collapsed
+                                  ? 144
+                                  : display.values.columnWidth,
                               ...(layout.compact ? {} : { flex: 1, minHeight: 0 }),
                               backgroundColor: theme.colors.surface1,
                               borderRadius: columnGeometry.radius,
@@ -1397,102 +1426,119 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
                                 }}
                               />
                             ) : null}
-                            <View
-                              style={{
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityState={{ expanded: !collapsed }}
+                              accessibilityLabel={`${collapsed ? 'Expand' : 'Collapse'} column ${c.name}`}
+                              onPress={() => organization.toggle(columnKeys[index])}
+                              style={({ pressed }) => ({
                                 flexDirection: 'row',
-                                justifyContent: 'space-between',
+                                alignItems: 'center',
                                 gap: 8,
-                              }}
+                                minHeight: layout.compact ? 44 : 24,
+                                opacity: pressed ? 0.7 : 1,
+                              })}
                             >
-                              <Text style={{ ...text, fontWeight: '400', flex: 1 }}>{c.name}</Text>
-                              <Text style={muted}>{issues.length}</Text>
-                            </View>
-                            <ScrollView
-                              testID={`board-column-${index}`}
-                              scrollEnabled={!layout.compact}
-                              style={layout.compact ? undefined : { flex: 1, minHeight: 0 }}
-                              contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
-                            >
-                              {issues.map((i) =>
-                                selection ? (
-                                  <SelectableIssue
-                                    key={i.key}
-                                    theme={theme}
-                                    issue={i}
-                                    checked={selection.keys.includes(i.key)}
-                                    disabled={
-                                      selection.keys.length >= batchLimit &&
-                                      !selection.keys.includes(i.key)
-                                    }
-                                    toggle={(extend) => toggleBatchIssue(i.key, extend)}
-                                  />
-                                ) : (
-                                  <DragIssue
-                                    key={i.key}
-                                    issueKey={i.key}
-                                    statusId={i.statusId}
-                                    existingWorkspace={!!i.linkedWorkspace}
-                                  >
-                                    <IssueCard
-                                      display={display.values}
-                                      jiraUrl={`${data!.site}/browse/${encodeURIComponent(i.key)}`}
-                                      activity={
-                                        i.linkedWorkspace
-                                          ? activity.data?.[activityKey(i.linkedWorkspace)]
-                                          : undefined
-                                      }
-                                      selected={selected?.issue.key === i.key}
-                                      search={search}
-                                      startAvailable={true}
-                                      detailsAvailable={true}
-                                      readOnly={twgReadOnly}
-                                      onOpenDetails={() => {
-                                        setFocusDirection(undefined);
-                                        setPanelCollapsed(false);
-                                        setSelected({
-                                          boardKey: sprintKey,
-                                          issue: i,
-                                          sprintId: data!.selectedSprintId!,
-                                          site: data!.site,
-                                        });
-                                      }}
-                                      hostId={host.id}
+                              <Icon
+                                name={collapsed ? 'ChevronRight' : 'ChevronDown'}
+                                size={16}
+                                color={theme.colors.foregroundMuted}
+                              />
+                              <Text style={{ ...text, fontSize: 13, flex: 1 }}>{c.name}</Text>
+                              <Text
+                                style={{ ...muted, fontSize: 12, fontVariant: ['tabular-nums'] }}
+                              >
+                                {issues.length}
+                              </Text>
+                            </Pressable>
+                            {collapsed ? null : (
+                              <ScrollView
+                                testID={`board-column-${index}`}
+                                scrollEnabled={!layout.compact}
+                                style={layout.compact ? undefined : { flex: 1, minHeight: 0 }}
+                                contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
+                              >
+                                {issues.map((i) =>
+                                  selection ? (
+                                    <SelectableIssue
                                       key={i.key}
-                                      issue={i}
-                                      mappingReady={projectMappings.status === 'ready'}
-                                      onConfigureMapping={
-                                        projectMappings.status === 'ready' &&
-                                        !projectMappings.values.items.some(
-                                          (m) => m.jiraProjectKey === i.projectKey,
-                                        )
-                                          ? () => {
-                                              setMappingProject(i.projectKey);
-                                              setEditing(true);
-                                            }
-                                          : undefined
-                                      }
                                       theme={theme}
-                                      navigation={navigation}
-                                      sprintId={data!.selectedSprintId!}
-                                      onOpenJira={() => {
-                                        setLinkError(undefined);
-                                        void openExternal(
-                                          `${data!.site}/browse/${encodeURIComponent(i.key)}`,
-                                        ).catch(() =>
-                                          setLinkError('Could not open Jira. Please try again.'),
-                                        );
-                                      }}
-                                      onStarted={afterStart}
+                                      issue={i}
+                                      checked={selection.keys.includes(i.key)}
+                                      disabled={
+                                        selection.keys.length >= batchLimit &&
+                                        !selection.keys.includes(i.key)
+                                      }
+                                      toggle={(extend) => toggleBatchIssue(i.key, extend)}
                                     />
-                                  </DragIssue>
-                                ),
-                              )}
-                              {!issues.length ? (
-                                <Text style={{ ...muted, paddingVertical: 12 }}>
-                                  {search ? 'No matching issues' : 'No issues'}
-                                </Text>
-                              ) : null}
-                            </ScrollView>
+                                  ) : (
+                                    <DragIssue
+                                      key={i.key}
+                                      issueKey={i.key}
+                                      statusId={i.statusId}
+                                      existingWorkspace={!!i.linkedWorkspace}
+                                    >
+                                      <IssueCard
+                                        display={display.values}
+                                        jiraUrl={`${data!.site}/browse/${encodeURIComponent(i.key)}`}
+                                        activity={
+                                          i.linkedWorkspace
+                                            ? activity.data?.[activityKey(i.linkedWorkspace)]
+                                            : undefined
+                                        }
+                                        selected={selected?.issue.key === i.key}
+                                        search={search}
+                                        startAvailable={true}
+                                        detailsAvailable={true}
+                                        readOnly={twgReadOnly}
+                                        onOpenDetails={() => {
+                                          setFocusDirection(undefined);
+                                          setPanelCollapsed(false);
+                                          setSelected({
+                                            boardKey: sprintKey,
+                                            issue: i,
+                                            sprintId: data!.selectedSprintId!,
+                                            site: data!.site,
+                                          });
+                                        }}
+                                        hostId={host.id}
+                                        key={i.key}
+                                        issue={i}
+                                        mappingReady={projectMappings.status === 'ready'}
+                                        onConfigureMapping={
+                                          projectMappings.status === 'ready' &&
+                                          !projectMappings.values.items.some(
+                                            (m) => m.jiraProjectKey === i.projectKey,
+                                          )
+                                            ? () => {
+                                                setMappingProject(i.projectKey);
+                                                setEditing(true);
+                                              }
+                                            : undefined
+                                        }
+                                        theme={theme}
+                                        navigation={navigation}
+                                        sprintId={data!.selectedSprintId!}
+                                        onOpenJira={() => {
+                                          setLinkError(undefined);
+                                          void openExternal(
+                                            `${data!.site}/browse/${encodeURIComponent(i.key)}`,
+                                          ).catch(() =>
+                                            setLinkError('Could not open Jira. Please try again.'),
+                                          );
+                                        }}
+                                        onStarted={afterStart}
+                                      />
+                                    </DragIssue>
+                                  ),
+                                )}
+                                {!issues.length ? (
+                                  <Text style={{ ...muted, paddingVertical: 12 }}>
+                                    {search ? 'No matching issues' : 'No issues'}
+                                  </Text>
+                                ) : null}
+                              </ScrollView>
+                            )}
                           </View>
                         )}
                       </DropColumn>
