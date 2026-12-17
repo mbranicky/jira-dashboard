@@ -11,8 +11,18 @@ import {
   Text,
   View,
   type SwitchProps,
+  type ViewStyle,
 } from 'react-native';
 export type SettingsTheme = PluginSurfaceProps['theme'];
+// Paseo already supplies the page gutters and spacing around its settings tabs.
+export function settingsSectionStyle(compact: boolean, inSettingsTab = false): ViewStyle {
+  return {
+    width: '100%',
+    gap: ui.sectionGap,
+    ...(inSettingsTab ? {} : { padding: compact ? 16 : 24, maxWidth: 960, alignSelf: 'center' }),
+  };
+}
+
 export function ThemedSwitch({ theme, ...props }: SwitchProps & { theme: SettingsTheme }) {
   // React Native Web exposes a separate active thumb color; native uses thumbColor for both states.
   return (
@@ -110,7 +120,7 @@ export function SectionTitle({
   description: string;
 }) {
   return (
-    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
+    <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
       <View
         style={{ padding: 8, borderRadius: radii.control, backgroundColor: theme.colors.surface2 }}
       >

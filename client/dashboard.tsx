@@ -29,7 +29,7 @@ import { DashboardPreferences } from './dashboard-preferences';
 import { IssueDetails } from './issue-details';
 import { OverlayMenu } from './overlay-menu';
 import { BoardMoves, DragIssue, DropColumn } from './moves';
-import { Action, SectionTitle, Feedback } from './settings-ui';
+import { settingsSectionStyle, Action, SectionTitle, Feedback } from './settings-ui';
 import { BatchReview, SelectableIssue, batchLimit } from './batch-review';
 import { IssueCard } from './issue-card';
 import { MappingSettings } from './mappings';
@@ -78,11 +78,12 @@ function Button({
 export function ConnectionSettings(props: PluginSurfaceProps) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: props.theme.colors.surface0 }}>
-      <ConnectionEditor {...props} hostId={props.host.id} />
+      <ConnectionEditor inSettingsTab {...props} hostId={props.host.id} />
     </ScrollView>
   );
 }
 function ConnectionEditor({
+  inSettingsTab,
   theme,
   layout,
   onSaving,
@@ -91,6 +92,7 @@ function ConnectionEditor({
   hostId: string;
   theme: Surface['theme'];
   layout: Surface['layout'];
+  inSettingsTab?: boolean;
   onSaving?: () => void;
 }) {
   const settings = useSettings(connection);
@@ -106,6 +108,7 @@ function ConnectionEditor({
     );
   return (
     <Editor
+      inSettingsTab={inSettingsTab}
       hostId={hostId}
       key={settings.revision}
       theme={theme}
@@ -125,6 +128,7 @@ function ConnectionEditor({
   );
 }
 function Editor({
+  inSettingsTab,
   theme,
   layout,
   hostId,
@@ -135,6 +139,7 @@ function Editor({
   saved,
   setSaved,
 }: Surface & {
+  inSettingsTab?: boolean;
   hostId: string;
   saved: boolean;
   setSaved: (value: boolean) => void;
@@ -174,15 +179,7 @@ function Editor({
     intervalTouched && !validInterval ? 'Enter a whole number of at least 30 seconds.' : null;
   const input = fieldStyle(theme, height);
   return (
-    <View
-      style={{
-        padding: layout.compact ? 16 : 24,
-        gap: 16,
-        maxWidth: 960,
-        width: '100%',
-        alignSelf: 'center',
-      }}
-    >
+    <View style={settingsSectionStyle(layout.compact, inSettingsTab)}>
       <SectionTitle
         theme={theme}
         icon="Link"
