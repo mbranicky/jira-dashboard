@@ -61,8 +61,17 @@ test('internal adapter fails closed for incomplete, cross-site or incorrectly sc
     { ...source, selectedSprintId: 2 },
     { ...source, selectedSprintId: null },
     { ...source, issues: [{ ...source.issues[0], assigneeAccountId: 'other' }] },
-    { ...source, issues: [{ ...source.issues[0], statusId: 'unknown' }] },
     { ...source, issues: [...source.issues, ...source.issues] },
   ])
     assert.throws(() => normalizeTwgBoard(value, expected));
+});
+test('internal adapter keeps issues whose status is not mapped to any column', () => {
+  const source = fixture();
+  const board = normalizeTwgBoard(
+    { ...source, issues: [{ ...source.issues[0], statusId: 'unknown', status: "Won't Fix" }] },
+    expected,
+  );
+  assert.equal(board.issues.length, 1);
+  assert.equal(board.issues[0].statusId, 'unknown');
+  assert.deepEqual(board.columns[0].statusIds, ['1', '2']);
 });

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Show assigned issues whose status is not mapped to a board column under **Unmapped status** with Teamwork Graph and Atlassian MCP, as REST already does. Previously one such issue, such as a Won't Fix status that sits outside every column, failed the whole board.
+
 ## 2.0.3
 
 - Add compatibility with Paseo 0.21.x and move the supported window to 0.20.x and 0.21.x.
