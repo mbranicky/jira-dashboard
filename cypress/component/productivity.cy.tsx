@@ -128,7 +128,24 @@ it('dark theme walkthrough with synthetic issues', () => {
       body: {
         site,
         issue: issues.find((i) => i.key === req.body.key),
-        details: { ...registryDetails, relationships: { complete: true, items: [] } },
+        details: {
+          ...registryDetails,
+          richDescription: [
+            {
+              kind: 'paragraph',
+              runs: [{ text: 'Let people choose a project without leaving the keyboard.' }],
+            },
+            {
+              kind: 'paragraph',
+              runs: [
+                {
+                  text: 'Arrow keys move through results. Enter selects the highlighted project. Escape closes the picker and returns focus to the trigger.',
+                },
+              ],
+            },
+          ],
+          relationships: { complete: true, items: [] },
+        },
       },
     }),
   );
@@ -144,7 +161,7 @@ it('dark theme walkthrough with synthetic issues', () => {
   button('Priority').click();
   button('Collapse column DONE').click();
   button('Board layout').click();
-  cy.screenshot('testing-layout', { capture: 'viewport' });
+  cy.get('[data-cy-root]').screenshot('testing-layout');
   button('Close Board layout').click();
   button('Filters').click();
   button('Save as view').click();
@@ -156,24 +173,38 @@ it('dark theme walkthrough with synthetic issues', () => {
   button('Close Saved views').click();
   title('DEMO-123').click();
   button('Pin DEMO-123').click();
-  button('Jira history').scrollIntoView().click();
+  button('Jira history').scrollIntoView().click().blur();
   cy.get('[data-testid="history-DEMO-123"]')
     .should('contain.text', 'Priority')
     .scrollIntoView()
     .screenshot('testing-history');
   cy.get('[aria-label^="Inspect related issue DEMO-119"]').scrollIntoView().click();
+  button('Back to DEMO-123').should('have.focus').blur();
   cy.get('[data-testid="related-inspector"]')
     .should('contain.text', 'Improve keyboard')
     .screenshot('testing-related');
   button('Back to DEMO-123').click();
   button('Close issue details').click();
   button('Search Jira').click();
+  cy.get('[aria-label="Jira issue key, URL or summary"]').blur();
   menu('Search Jira').should('contain.text', 'Pinned').screenshot('testing-personal');
   cy.get('[aria-label="Jira issue key, URL or summary"]').type('project{enter}');
   menu('Search Jira').should('contain.text', 'DEMO-123').screenshot('testing-search');
   button('Close Search Jira').click();
   button('Commands').click();
+  command().blur();
   menu('Commands').should('contain.text', 'Development queue').screenshot('testing-commands');
+  button('Close Commands').click();
+  cy.intercept('POST', '/__rpc/board.read', {
+    statusCode: 429,
+    body: { error: 'Jira rate limit reached.' },
+  });
+  button('Refresh').click();
+  cy.contains('Next retry at').should('be.visible');
+  title('DEMO-123').should('be.visible');
+  cy.get('[data-cy-root]').screenshot('testing-refresh', {
+    clip: { x: 0, y: 0, width: 1220, height: 274 },
+  });
 });
 it('switches saved boards from Commands and restores the original board filter', () => {
   cy.viewport(1440, 1000);

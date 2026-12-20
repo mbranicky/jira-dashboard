@@ -7,6 +7,22 @@ This file is the source of truth for tracking progress.
 
 # Jira Sprint Workspace first-release checklist
 
+## 2.1.0 dashboard release (2026-12-20)
+
+- [x] Review changes since 2.0.3 through PR #89. Include DEV-39, DEV-30, DEV-31, DEV-25, DEV-40, DEV-32, DEV-22, DEV-34 and the settings alignment fix.
+- [x] Synchronize package, shrinkwrap, MCP handshake, installation commands and versioned links. Update the README, overview, changelog and visual tour.
+- [x] Advance Paseo support to `>=0.21.0 <0.23.0` and retain all three connection methods.
+- [x] Review all 26 dark-theme captures, including eight new feature previews. Verify the packaged gallery and 39 README targets.
+- [x] Pass formatting, both typechecks, 433 backend tests (three Windows-only skips), 396 Chrome tests, the secret audit and 15 release verifier tests.
+- [x] Patch the locked production dependency `semver` to 7.8.6. Repeat typechecks and backend tests from a clean install. Production audit found zero vulnerabilities.
+- [x] Include Zachery Hostens’s [PR #91](https://github.com/mbranicky/jira-dashboard/pull/91) from `a29131b` and document the unmapped status fix for Teamwork Graph and Atlassian MCP in the 2.1.0 changelog.
+- [x] Verify the 0.22.1 manifest rejection, add owner socket support and test the 0.21 fallback.
+- [x] Both 0.21.0 and 0.22.1 SDKs pass both typechecks and 437 backend tests with three Windows skips. Both Chrome suites passed 396 tests. All 15 release verifier tests passed.
+- [x] Verify the 215-file package on an isolated 0.22.1 daemon, including reload, workspace label reads and the unconfigured board response. The production audit reports no vulnerabilities. The 2,931,909-byte tarball has SHA-256 `d65a2c874944103864fddf8ad5c05a985e8cb2b441ff29fe9412a68b3300ef2a`.
+- [ ] Merge after green PR checks and verify the same artifact against green main.
+- [ ] Tag v2.1.0 and publish the GitHub release with the tarball and SHA256SUMS.
+- [ ] Publish through npm trusted publishing and verify the public download and isolated installation.
+
 ## 2.0.3 Paseo 0.21 compatibility release (2026-12-13)
 
 - [x] Confirm published baseline 2.0.2, installed CLI 0.21.2 and latest stable Paseo 0.21.2; select the next patch, 2.0.3.

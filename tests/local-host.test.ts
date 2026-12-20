@@ -5,7 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { daemonStatusCommand } from '../server/local-host';
+import { daemonStatusCommand, localTransport } from '../server/local-host';
 
 test('runs the Paseo CLI directly on macOS and Linux', () => {
   assert.deepEqual(daemonStatusCommand('darwin'), ['paseo', ['daemon', 'status', '--json']]);
@@ -42,3 +42,24 @@ test(
     }
   },
 );
+
+test('owner socket takes precedence without loading a legacy credential', () => {
+  const local = localTransport({
+    home: 'unused',
+    listen: '127.0.0.1:6767',
+    ownerEndpoint: '/tmp/owner.sock',
+  });
+  assert.deepEqual(local, { endpoint: '/tmp/owner.sock', options: {} });
+});
+
+test('older daemons use the selected home and trim the local credential', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'jira-host-'));
+  try {
+    await writeFile(join(home, 'local-credential'), 'fixture\n');
+    const local = localTransport({ home, listen: '127.0.0.1:6767' });
+    assert.equal(local.endpoint, '127.0.0.1:6767');
+    assert.equal(await local.options.localCredential?.(), 'fixture');
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});

@@ -6,7 +6,7 @@ Settings Save connection and Save mappings now stay disabled until their respect
 
 ## Current support policy
 
-Support only the latest two stable Paseo release lines. For pre-1.0 releases these are minor lines: currently 0.20.x and 0.21.x, enforced by `>=0.20.0 <0.22.0`. From Paseo 1.0 onward, count major-version lines. Keep the locked minimum SDK at the lower bound and test the exact latest SDK separately; remove older CI suites when advancing the window. All three Jira connection methods remain supported. The version-neutral CI names and release verifier must move together with branch protection at merge time (see TESTING.md). Version 2.0.2 supports 0.19.x and 0.20.x. Track preparation and publication separately in the release checklist. Preserve the daily installation and record post-publication evidence in mutable GitHub release notes.
+Support only the latest two stable Paseo release lines. For pre-1.0 releases these are minor lines: currently 0.21.x and 0.22.x, enforced by `>=0.21.0 <0.23.0`. From Paseo 1.0 onward, count major-version lines. Keep the locked minimum SDK at the lower bound and test the exact latest SDK separately; remove older CI suites when advancing the window. All three Jira connection methods remain supported. The version-neutral CI names and release verifier must move together with branch protection at merge time (see TESTING.md). Version 2.0.2 supports 0.19.x and 0.20.x. Track preparation and publication separately in the release checklist. Preserve the daily installation and record post-publication evidence in mutable GitHub release notes.
 
 ## 1.4.4 compatibility release
 

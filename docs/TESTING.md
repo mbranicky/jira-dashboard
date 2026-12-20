@@ -1,5 +1,15 @@
 # Testing Jira Sprint Workspace
 
+## Paseo 0.22 compatibility in 2.1.0
+
+Run `npm ci` and `npm run check` with the locked 0.21.0 SDKs. In a separate copy, install `@getpaseo/plugin@0.22.1` and `@getpaseo/client@0.22.1` using `npm install --no-save --ignore-scripts` and repeat both the checks and Chrome suite. Use a separate daemon home for runtime tests. Verify that an unconfigured board prompts for setup after reload, and check workspace label reads through the owner socket. The fallback for older daemons reads credentials only from the selected home after identity verification.
+
+## Dashboard navigation and history in 2.1.0
+
+Run `npm run test:ui -- --spec cypress/component/productivity.cy.tsx,cypress/component/keyboard.cy.tsx,cypress/component/visual-feedback.cy.tsx` for issue history, personal shortcuts, commands and keyboard focus. The browser fixtures use synthetic data for REST, MCP and TWG. For adapter and storage checks, run `node --import tsx --test tests/issue-history.test.ts tests/personal-issues.test.ts`.
+
+For a read-only smoke test, open an issue through Commands, expand Jira history and compare a field change with Jira. With the details panel expanded, press J or K to update it. Collapse it and check that Enter opens the focused card. Verify that clearing recent issues leaves pins intact using a test profile.
+
 ## Jira search (DEV-25)
 
 Run `node --import tsx --test tests/issue-search.test.ts` for query validation and REST, MCP and TWG pagination. Run `npm run test:ui -- --spec cypress/component/jira-search.cy.tsx` for the desktop and compact read-only flows with simulated RPCs. In Paseo, filter the board, inspect an issue outside the sprint, return to the same result page and close search. Verify the original filter and sprint remain intact. No Jira changes are required.
@@ -348,7 +358,7 @@ Prepared after UI/media PR #39 merged with all four checks green. Package, shrin
 
 ## CI coverage
 
-The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The minimum job uses locked 0.20.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.21.2 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
+The required checks for the two-release support policy are **Build, tests & package · minimum Paseo**, **SDK compatibility · latest Paseo**, and **Secret scan · source & history**. The minimum job uses locked 0.21.0 SDKs and runs release-tool tests, a clean extracted package build, full checks and browser tests. The compatibility job runs full checks and browser tests against exact 0.22.1 SDKs. Older SDK suites are removed because those Paseo lines are no longer supported. Gitleaks scans history and source separately. Keep these version-neutral names synchronized with the npm release verifier and branch rules.
 
 When merging this change, migrate the main branch rules from `Build, tests & package · Paseo 0.14.0` and `SDK compatibility · Paseo 0.15.2` to the two new names above, retaining the secret-scan requirement. Do this alongside the PR merge, after its new checks pass; changing live protection while main still uses the previous workflow would leave mismatched requirements.
 

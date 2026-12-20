@@ -1,6 +1,6 @@
 {
   "name": "paseo-jira-sprint-workspace",
-  "version": "2.0.3",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "prototype": "node prototype/connect.mjs",
@@ -25,7 +25,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@getpaseo/client": "0.20.0",
+    "@getpaseo/client": "0.21.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@napi-rs/keyring": "2.1.2",
     "parse5": "8.1.0"
@@ -63,11 +63,19 @@
     "assets/attention-inbox.png",
     "assets/bulk-review.png",
     "assets/worklog-review.png",
-    "assets/issue-fields.png"
+    "assets/issue-fields.png",
+    "assets/layout.png",
+    "assets/views.png",
+    "assets/search.png",
+    "assets/related.png",
+    "assets/personal.png",
+    "assets/history.png",
+    "assets/commands.png",
+    "assets/refresh.png"
   ],
   "devDependencies": {
     "@cypress/vite-dev-server": "^8.0.0",
-    "@getpaseo/plugin": "0.20.0",
+    "@getpaseo/plugin": "0.21.0",
     "@tanstack/react-query": "^5.90.11",
     "@types/node": "^24.0.0",
     "@types/react": "~19.2.0",
@@ -84,7 +92,7 @@
     "tsx": "^4.20.0",
     "typescript": "^5.9.3",
     "vite": "^8.3.5",
-    "zod": "^4.4.3"
+    "zod": "4.6.7"
   },
   "license": "MIT",
   "repository": {
@@ -94,5 +102,21 @@
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
+  },
+  "overrides": {
+    "@getpaseo/protocol": {
+      "semver": "7.8.6",
+      "zod": "$zod"
+    },
+    "@getpaseo/client": {
+      "ws": "8.23.4",
+      "zod": "$zod"
+    },
+    "@getpaseo/relay": {
+      "ws": "8.23.4"
+    },
+    "@getpaseo/plugin": {
+      "zod": "$zod"
+    }
   }
 }
