@@ -8,6 +8,48 @@ Read priorities, parent issues, release tags and workspace activity without leav
 
 ![A complete sprint board with seven fictional issues in the current dark theme](../assets/dashboard.png)
 
+## Organize your board
+
+Select **Board layout** to sort cards within each column. Here Done is collapsed and Priority puts urgent work first. Choose **Jira order** to restore the original order.
+
+![Board sorted by priority with Done collapsed](../assets/layout.png)
+
+In **Filters → Save as view**, select **Include layout on this device**. The host shares search and filters. The saved view lists any layout settings available locally.
+
+![Two saved views, one with a local layout](../assets/views.png)
+
+## Find an issue beyond your sprint
+
+**Search Jira** accepts issue keys, Jira URLs and words from a summary. Narrow the results with a project key. **Back to results** restores the same page.
+
+![Search results for project across Jira](../assets/search.png)
+
+Select a related issue or subtask to inspect it read-only. Follow **Back** one step at a time or close the inspector to return to the original details.
+
+![Read-only linked issue with a return button for DEMO-123](../assets/related.png)
+
+Pin an issue from its details. Open **Search Jira** with an empty query to revisit pins and the last 20 issues you opened. The trash icon clears only recent history. Pins stay on this device for the current host, site and account.
+
+![Pinned and recently opened issues](../assets/personal.png)
+
+## Understand what changed
+
+Expand **Jira history** to compare earlier and later values. Select **Load more changes** to continue through the timeline. History availability depends on the issue and your connection.
+
+![Four changes to a sprint issue with authors and times](../assets/history.png)
+
+## Navigate with Commands
+
+Press `.` or select **Commands** to find actions, saved boards, views and issues. Press `/` to filter the board and Escape to leave the field. With details expanded, `J` and `K` update the panel immediately. Otherwise press Enter to open the focused card.
+
+![Commands with actions, saved views and issue shortcuts](../assets/commands.png)
+
+## Recover from a failed refresh
+
+If Jira rate-limits a request, the last successful results stay visible. Check **Last synced** and the next retry time. You can refresh manually. Automatic polling pauses while hidden and resumes its normal interval after a successful read.
+
+![Refresh warning with the last sync time and scheduled retry](../assets/refresh.png)
+
 ## Review and record work
 
 The Attention inbox groups issues waiting for input or inspection. Open the linked workspace from an inbox entry.

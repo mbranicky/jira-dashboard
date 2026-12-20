@@ -223,7 +223,7 @@ describe('Registry previews', () => {
     button('Start work DEMO-124').should('be.visible');
     cy.get('[data-testid="issue-card-DEMO-131"]').should('be.visible');
     cy.get('[data-cy-root]').screenshot('registry-dashboard');
-    cy.viewport(1440, 850);
+    cy.viewport(1440, 950);
     detail().realClick();
     cy.contains('What success looks like').should('be.visible');
     cy.get('[data-testid="details-panel"]').should('contain.text', 'DEMO-123');

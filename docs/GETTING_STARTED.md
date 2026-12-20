@@ -1,10 +1,10 @@
 # Getting started
 
-Jira Sprint Workspace is a trusted local Paseo plugin. Its backend connects through Atlassian MCP OAuth, a host-side Teamwork Graph OAuth profile or a private REST API credential file. Install it only on a host you trust. Install the npm release with `paseo plugin install npm:paseo-jira-sprint-workspace@1.2.0`.
+Jira Sprint Workspace is a trusted local Paseo plugin. Its backend connects through Atlassian MCP OAuth, a host-side Teamwork Graph OAuth profile or a private REST API credential file. Install it only on a host you trust. Install the npm release with `paseo plugin install npm:paseo-jira-sprint-workspace@2.1.0`.
 
 ## Install from a checkout
 
-Use Paseo 0.20.x or 0.21.x, Node 24, npm, and Git on the daemon machine. The verified Paseo host is macOS on Apple silicon. Linux has automated test coverage on Ubuntu. Windows and Intel Mac hosts are unverified. See [host verification](KNOWN_LIMITATIONS.md#paseo-hosts) for details. Google Chrome is needed only for browser tests.
+Use Paseo 0.21.x or 0.22.x, Node 24, npm, and Git on the daemon machine. The verified Paseo host is macOS on Apple silicon. Linux has automated test coverage on Ubuntu. Windows and Intel Mac hosts are unverified. See [host verification](KNOWN_LIMITATIONS.md#paseo-hosts) for details. Google Chrome is needed only for browser tests.
 
 ```sh
 git clone https://github.com/mbranicky/jira-dashboard.git
@@ -56,7 +56,13 @@ The public npm package includes its production shrinkwrap and the same preparati
 
 ## Update a local checkout
 
-After pulling reviewed changes, run `npm ci` and `npm run typecheck`, then `paseo plugin reload paseo-jira-sprint-workspace`. Do not restart the daemon to reload a plugin. See [Testing](TESTING.md) for developer checks and the [first-version checklist](../.claude/plans/first-version-checklist.md) for remaining release gates.
+After pulling reviewed changes, run `npm ci` and `npm run typecheck`, then `paseo plugin reload paseo-jira-sprint-workspace`. Do not restart the daemon to reload a plugin. See [Testing](TESTING.md) for developer checks and the [first-version checklist](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/.claude/plans/first-version-checklist.md) for remaining release gates.
+
+## Try the dashboard
+
+Press `.` to open Commands and `/` to filter your board. To find an issue outside your sprint, choose **Search Jira**. Open an issue, pin it and return to the empty search field to see it again. Expand **Jira history** in the issue details to see field changes.
+
+The [visual tour](VISUAL_TOUR.md) shows saved layouts, related issue navigation and automatic refresh recovery. These steps require no Jira writes.
 
 ## Interface previews
 

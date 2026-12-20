@@ -1,8 +1,20 @@
 # Changelog
 
-## Unreleased
+## 2.1.0
 
-- Show assigned issues whose status is not mapped to a board column under **Unmapped status** with Teamwork Graph and Atlassian MCP, as REST already does. Previously one such issue, such as a Won't Fix status that sits outside every column, failed the whole board.
+- Keep the last successful board visible during refresh failures. Automatic refresh pauses while hidden, backs off after errors and refreshes affected data after changes.
+- Keep the board usable when an assigned sprint issue has a status outside every board column. Teamwork Graph and Atlassian MCP now show these issues under **Unmapped status**, matching REST. Thanks to Zachery Hostens for [#91](https://github.com/mbranicky/jira-dashboard/pull/91).
+- Collapse individual, empty or finished columns. Sort by priority, issue key or recent workspace activity without changing Jira rank.
+- Save sorting, collapsed columns, card spacing and column width with a view on this device. Shared searches and filters still work on other devices.
+- Search Jira beyond the current sprint by key, URL or summary. Inspect related issues and subtasks in Paseo, then return to the original issue or results.
+- Pin issues and revisit the last 20 opened issues per device, host, site and account. Clearing recent history keeps pins.
+- Load Jira field history on demand with timestamps, authors, before and after values, pagination and incomplete-result notices.
+- Press `.` for Commands, `/` for the board filter and `J` or `K` to update expanded details as you browse. Escape leaves the filter without clearing it.
+- Tighten board and toolbar spacing and align connection and mapping controls with Paseo.
+- Connect through Paseo 0.22’s local owner socket for workspace operations and retain the 0.21 credential fallback.
+- Update the locked runtime dependencies for semver, WebSocket and Zod fixes.
+
+Paseo 0.21.x and 0.22.x are supported with REST, Atlassian MCP and Teamwork Graph CLI. History access depends on Jira permissions and the tools available on the connection.
 
 ## 2.0.3
 
