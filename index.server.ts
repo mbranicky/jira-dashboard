@@ -1,3 +1,8 @@
+import { z } from 'zod';
+import { inspectAction, submitAction } from './shared/issue-actions';
+import { inspect, prepareAction, type Services } from './server/issue-actions';
+import { actionTransport } from './server/action-transport';
+import { canEdit, commentPermissions } from './server/comment-edit';
 import { listHistory } from './shared/issue-history';
 import { historyPage } from './server/issue-history';
 import { discoverIssues } from './server/issue-search';
@@ -113,6 +118,8 @@ import {
   mappings,
   startWork,
 } from './shared/contracts';
+import { readBacklog } from './shared/backlog';
+import { planningReader } from './server/backlog';
 import { fetchBoard } from './server/jira';
 export default function contribute(server: PluginServerContext) {
   const mcp = mcpSettings();
@@ -775,6 +782,80 @@ export default function contribute(server: PluginServerContext) {
     const { site, request } = await commentsSession(config);
     return readCommentPage(request, site, key, startAt);
   }
+  async function actionContext(
+    config: import('./shared/contracts').Connection,
+    scope: OperationScope,
+    key: string,
+  ) {
+    const io = await actionTransport(
+      config,
+      () => mcp.ensureConnection({ hostId: config.mcpHostId, site: scope.site }),
+      scope.accountId,
+    );
+    const services: Services = {
+      contains: planningFor(config).contains,
+      account: scope.accountId,
+      site: scope.site,
+      verify: () => verifyOperation(scope),
+      board: (sprint) =>
+        (config.transport === 'mcp'
+          ? mcpBoard
+          : config.transport === 'twg'
+            ? twgDashboard.fetchBoard
+            : fetchBoard)(config, sprint),
+      async comment(id) {
+        let start = 0;
+        for (let i = 0; i < 100; i++) {
+          const page = await commentPage(config, key, start);
+          const found = page.comments.find((c) => c.id === id);
+          if (found || page.nextStart === null) return found;
+          if (page.nextStart <= start) break;
+          start = page.nextStart;
+        }
+        throw Error('Could not verify the comment.');
+      },
+    };
+    return { io, services };
+  }
+  server.handle(inspectAction, async ({ revision, key, request }, { paseo }) => {
+    const { scope, config } = await operationContext(revision);
+    return queue(paseo).read(scope, async () => {
+      try {
+        const { io, services } = await actionContext(config, scope, key);
+        return { scope, meta: await inspect(io, key, request, services) };
+      } catch (error) {
+        if (error instanceof z.ZodError)
+          throw Error('Incomplete Jira response. Check access or open this issue in Jira.');
+        throw error;
+      }
+    });
+  });
+  server.handle(submitAction, async ({ key, change, id, scope }, { paseo }) => {
+    await verifyOperation(scope);
+    const ops = queue(paseo);
+    await ops.enqueue(
+      scope,
+      { id, issueKey: key, kind: change.kind },
+      { key, change },
+      async () => {
+        const config = await verifyOperation(scope);
+        if (config.transport === 'mcp') assertMcpWrites(config);
+        if (config.transport === 'twg') assertTwgWrites(config);
+        try {
+          const { io, services } = await actionContext(config, scope, key);
+          const send = await prepareAction(io, key, change, services);
+          await verifyOperation(scope);
+          return send;
+        } catch (error) {
+          if (error instanceof z.ZodError)
+            throw Error('Could not verify the Jira response. Refresh and try again.');
+          throw error;
+        }
+      },
+    );
+    const receipt = await ops.wait(scope, id);
+    return { receipt, error: ops.failure(scope, id) };
+  });
   function worklogs(config: import('./shared/contracts').Connection, key: string) {
     return worklogAdapter(config, key, () =>
       mcp.ensureConnection({ hostId: config.mcpHostId, site: parseBoardUrl(config.boardUrl).site }),
@@ -822,7 +903,19 @@ export default function contribute(server: PluginServerContext) {
   server.handle(listComments, async ({ key, startAt }) => {
     const current = await settings.read();
     if (current.status !== 'ready') throw new Error('Configure the Jira connection first.');
-    return commentPage(current.values, key, startAt);
+    const page = await commentPage(current.values, key, startAt);
+    // Comment reads must continue to work even if permission discovery fails.
+    if (!page.comments.some((c) => c.edit)) return page;
+    try {
+      const { scope, config } = await operationContext(current.revision);
+      const { io } = await actionContext(config, scope, key);
+      const permission = await commentPermissions(io, key);
+      for (const c of page.comments)
+        if (!canEdit(permission, c, scope.accountId, io.mode)) delete c.edit;
+    } catch {
+      for (const c of page.comments) delete c.edit;
+    }
+    return page;
   });
   server.handle(
     postComment,
@@ -879,6 +972,21 @@ export default function contribute(server: PluginServerContext) {
     rest: fetchBoard,
     twg: twgDashboard.fetchBoard,
     mcp: mcpBoard,
+  });
+  function planningFor(config: import('./shared/contracts').Connection) {
+    return planningReader(config, () =>
+      mcp.ensureConnection({ hostId: config.mcpHostId, site: parseBoardUrl(config.boardUrl).site }),
+    );
+  }
+  server.handle(readBacklog, async ({ revision, query, cursor }) => {
+    const current = await settings.read();
+    if (current.status !== 'ready' || current.revision !== revision)
+      throw Error('Connection changed. Refresh the board.');
+    const page = await planningFor(current.values).page(query, cursor);
+    const after = await settings.read();
+    if (after.status !== 'ready' || after.revision !== revision)
+      throw Error('Connection changed. Refresh the board.');
+    return page;
   });
   server.handle(readBoard, async ({ sprintId }, { paseo }) => {
     const current = await settings.read();

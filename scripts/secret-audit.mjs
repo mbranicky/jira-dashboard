@@ -58,6 +58,10 @@ try {
     const text = data.toString('utf8');
     // Exact digests of visually reviewed public media; replacements require review again.
     const reviewedMedia = {
+      'assets/backlog-sort-mobile.png':
+        'fd7cea2ce014dc36cd79f25f1fd9e7145bc586a90302b5c09a1d6f57714402fe',
+      'assets/create-related-issue.png':
+        'cc08757ad630e799df4851e64589abd01013b532079effadc14de9c392591e6a',
       'assets/views.png': '6fbaa243278337dc740b87711ce95774fcb3879fc57fe66e70bbc9a191bccdd1',
       'assets/search.png': '896dcd875252226a08075b452a2d5f490bc5ee572523570ca1547da874b476f1',
       'assets/related.png': '5892de8a9049147b89fa457c4794303313cf1905a48f765482671e853195d7ed',

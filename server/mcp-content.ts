@@ -153,7 +153,13 @@ export function mcpContent(fetcher: typeof fetch = fetch) {
             );
           return {
             ...page,
-            comments: page.comments.map((c) => ({ ...c, body: descriptionDocument(c.body) })),
+            comments: page.comments.map((c) => ({
+              ...c,
+              ...(typeof c.body === 'string' && /<(?!\/?p>)/i.test(c.body)
+                ? { editable: false }
+                : {}),
+              body: descriptionDocument(c.body),
+            })),
           };
         },
         site,

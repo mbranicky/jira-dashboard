@@ -2,7 +2,7 @@
 
 This is the official connection guide for Jira Sprint Workspace. It covers credentials, required API scopes and token replacement for the supported Jira Cloud REST connection. No hosted authentication service, Atlassian password or MCP connection is required.
 
-For the experimental OAuth alternative, use the [TWG setup guide](TWG_SETUP.md). The API token scopes below apply only to REST.
+These API token scopes apply only to REST. For OAuth connections, see [Atlassian MCP](MCP_SETUP.md) or [Teamwork Graph CLI](TWG_SETUP.md).
 
 ## Configure the connection
 
@@ -19,9 +19,9 @@ For the experimental OAuth alternative, use the [TWG setup guide](TWG_SETUP.md).
 5. Open Jira Sprint Workspace connection settings. Enter your full Jira Cloud board URL and the **absolute path** to the secret file. Expand `~` to your actual home directory; the plugin requires an absolute path. For remote Paseo hosts, this is a path on the daemon machine, not your phone or desktop client.
 6. Use **Test connection** to check the entered values without saving or writing to Jira, then save and refresh the dashboard. The workspace Jira issue tab uses the same connection.
 
-A board URL looks like `https://your-company.atlassian.net/jira/software/c/projects/PROJECT/boards/123`. The plugin supports one Jira Cloud site. The board determines columns and sprints; only issues assigned to the token owner appear on the dashboard. Workspace issue lookup can read other issues visible to that account. Authorized Paseo clients connected to the host share that account's Jira view.
+A board URL looks like `https://your-company.atlassian.net/jira/software/c/projects/PROJECT/boards/123`. The plugin supports one Jira Cloud site. The board determines columns and sprints; sprints show only issues assigned to the token owner. **Backlog** shows every backlog issue that account can see on the board, including unassigned work. Workspace issue lookup can read other issues visible to that account. Authorized Paseo clients connected to the host share that account's Jira view.
 
-Use the twelve-scope read-only set for the current dashboard and workspace details. Add the eight status-update scopes for drag-and-drop Jira transitions. The full 27-scope list covers implemented comments and linked replies, and attachment viewing/uploading.
+The dashboard and workspace lookup start with 12 read scopes. Add eight for transitions and seven for comments and attachments. The six issue actions add ten more scopes. Reading the backlog adds one, bringing the combined list to **38 scopes**. [Worklogs](#manual-worklogs) use four more, for **42 scopes** in total. Atlassian [documents a limit of 50 scopes per API token](https://jira.atlassian.com/browse/ID-9094). One Jira token covers the whole plugin with eight scopes to spare. Count any unrelated scopes you choose separately.
 
 For **Jira history**, include `read:issue.changelog:jira`, `read:issue-meta:jira` and `read:avatar:jira`. Expand the section in issue details to request the first page. A successful board connection alone does not verify history access.
 
@@ -31,9 +31,23 @@ Create a **new API token with scopes**, selecting **Jira** (not Atlassian MCP or
 
 Existing token scopes cannot be edited. To change scopes, create a replacement token with the complete applicable list below, replace `JIRA_API_TOKEN` in your configured `jira.env` file, verify the connection, then revoke the superseded token. Keep `JIRA_EMAIL` set to the token owner's email. Do not paste tokens into chat. Keep the file owner-only (`chmod 600`), owned by the Paseo host user, and use a regular file rather than a symlink. The plugin reads credentials on each request; use Refresh after replacement.
 
-### Complete list for supported capabilities (27 scopes)
+### Upgrading from 2.1.0
 
-For full functionality, select all scopes in this single deduplicated list. It covers the current dashboard, workspace details and board status transitions, plus comment reading/posting and attachment viewing/uploading, including upload-limit discovery.
+If you used the previous 27-scope list, keep it and any other scopes you use. Add the missing entries below to the replacement token. If you already granted `read:permission:jira` for diagnostics, keep it once.
+
+| Action                                                                                                                                                                                                           | Additional granular scopes                                                                         | Jira checks                                                                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Read the board backlog](https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/)                                                                                                              | `read:board-scope:jira-software`                                                                   | Keep `read:issue-details:jira` from the dashboard list. The board configuration and backlog write scopes have different names.                                                                       |
+| [Create a related issue or subtask](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/)                                                                                               | `write:comment.property:jira`                                                                      | Create issues in the target project. Related issues also need the link scopes below. A subtask needs an eligible parent in that project.                                                             |
+| [List link types](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-link-types/) and [link issues](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-links/) | `read:issue-link-type:jira`, `write:issue-link:jira`                                               | Browse both issues and have Link issues for the relevant direction.                                                                                                                                  |
+| [Edit your own comments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/)                                                                                                  | `read:permission:jira`                                                                             | The plugin checks Edit own comments or Edit all comments before offering Edit on your own supported comments. The existing `write:comment:jira` scope covers the update.                             |
+| Move to a [sprint](https://developer.atlassian.com/cloud/jira/software/rest/api-group-sprint/) or the [backlog](https://developer.atlassian.com/cloud/jira/software/rest/api-group-backlog/)                     | `write:sprint:jira-software` for sprint moves, `write:board-scope:jira-software` for backlog moves | [Edit and Schedule issues](https://support.atlassian.com/jira-cloud-administration/docs/how-permissions-interact-with-each-other/). This changes sprint membership independently of workflow status. |
+| [View and add web links](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-remote-links/)                                                                                              | `read:issue.remote-link:jira`, `write:issue.remote-link:jira`                                      | Browse the issue and have Link issues to add a reference.                                                                                                                                            |
+| [Watch and unwatch](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-watchers/)                                                                                                       | `read:issue.watcher:jira`, `write:issue.watcher:jira`                                              | Browse the issue. Watching must be enabled. Only the connected account's subscription changes.                                                                                                       |
+
+The Create issue endpoint requires `write:comment.property:jira` even when you create an issue without a comment. Unwatch uses the watcher write scope. None of these actions requires a delete scope.
+
+### Combined checklist for the dashboard and issue actions (38 scopes)
 
 ```text
 read:application-role:jira
@@ -41,31 +55,50 @@ read:attachment:jira
 read:audit-log:jira
 read:avatar:jira
 read:board-scope.admin:jira-software
+read:board-scope:jira-software
 read:comment.property:jira
 read:comment:jira
 read:field-configuration:jira
 read:group:jira
 read:instance-configuration:jira
 read:issue-details:jira
+read:issue-link-type:jira
 read:issue-meta:jira
 read:issue-security-level:jira
 read:issue.changelog:jira
+read:issue.remote-link:jira
 read:issue.transition:jira
 read:issue.vote:jira
+read:issue.watcher:jira
 read:issue:jira
 read:jql:jira
+read:permission:jira
 read:project-role:jira
 read:project:jira
 read:sprint:jira-software
 read:status:jira
 read:user:jira
 write:attachment:jira
+write:board-scope:jira-software
+write:comment.property:jira
 write:comment:jira
+write:issue-link:jira
 write:issue.property:jira
+write:issue.remote-link:jira
+write:issue.watcher:jira
 write:issue:jira
+write:sprint:jira-software
 ```
 
-Comments, linked replies, attachment viewing and uploading are implemented. Scope verification is against the official API contract, not a successful live call with the replacement token. No delete scopes are requested. The following sections explain the breakdown; they do not add scopes beyond these 27.
+### How to read the diagnostic report
+
+In **Settings → Jira connection**, choose **Test connection**, then **Diagnostic report**. The test uses the values in the form without saving them. It sends only GET requests to Jira. It never submits a test change.
+
+- **Board backlog** checks a single page for one visible issue, without an assignee restriction. An empty page is a successful read. This optional check runs separately from the eight REST connection checks, so unavailable backlog access does not prevent sprint use. For a scope mismatch compare the two backlog scopes above, then rerun **Test connection**.
+- **Read check** shows what Jira returned for issue and subtask types, link types, comments, sprint access, web links and your watch status. A project may offer no subtask type even if you have Create issues.
+- **Jira permission** uses [Get my permissions](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-permissions/) on the first assigned issue in the active sprint, falling back to an available future sprint when there is no active sprint. **Connection results** identifies the sample. The shareable **Diagnostic report** omits the key and personal details. A different project, target issue or comment can have different permissions.
+- **Issue permission not checked** means Jira did not confirm a grant or denial. With no assigned issue, rerun the test when the checked sprint contains one. For a scope mismatch, use **Show token scopes**, compare the suggested scopes with your token and replace it if needed. Update `JIRA_API_TOKEN` in the configured file, choose **Test connection** again and refresh the board.
+- **Permission granted** describes the account's permission on the sample. A read-only check cannot establish write scopes, workflow conditions, target eligibility or the outcome of an actual change. A successful board check can coexist with limited access to optional actions.
 
 ### Required for dashboard and workspace issue details (12 scopes)
 
@@ -88,7 +121,7 @@ These cover the assigned-sprint board, dashboard details modal and independent w
 
 ### Also required for board Jira status transitions (8 additional scopes)
 
-Add **all eight** below to the twelve above for board drag-and-drop transitions (20 scopes total):
+Add **all eight** below to the twelve dashboard scopes for board drag-and-drop transitions (20 scopes total):
 
 ```text
 read:issue:jira
@@ -135,30 +168,43 @@ Jira project permissions still apply: Browse projects, Add comments, and Create 
 
 ### Endpoint coverage and sources
 
-Verified against Atlassian's reference and full OpenAPI scope declarations on 3 November 2026. Scope lists are endpoint-level requirements even when only selected fields are requested. The `admin` in the board configuration scope is part of a read scope. The plugin does not read audit logs or votes; those scopes appear in Atlassian's requirements for the search/issue endpoints.
+The table below lists the dashboard and issue action endpoints. Scope lists are endpoint-level requirements even when only selected fields are requested. The `admin` in the board configuration scope is part of a read scope. The plugin does not read audit logs or votes; those scopes appear in Atlassian's requirements for the search/issue endpoints.
 
-| Endpoint                                                       | Required granular scopes                                                                                                                                                                                  |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET /rest/api/3/status                                         | read:status:jira                                                                                                                                                                                          |
-| GET /rest/api/3/myself                                         | read:application-role:jira, read:group:jira, read:user:jira, read:avatar:jira                                                                                                                             |
-| GET /rest/agile/1.0/board/{boardId}/configuration              | read:board-scope.admin:jira-software, read:project:jira                                                                                                                                                   |
-| GET /rest/agile/1.0/board/{boardId}/sprint                     | read:sprint:jira-software                                                                                                                                                                                 |
-| GET /rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue | read:sprint:jira-software, read:issue-details:jira, read:jql:jira                                                                                                                                         |
-| GET /rest/api/3/search/jql                                     | read:issue-details:jira, read:audit-log:jira, read:avatar:jira, read:field-configuration:jira, read:issue-meta:jira                                                                                       |
-| GET /rest/api/3/issue/{key}/changelog                          | read:issue.changelog:jira, read:issue-meta:jira, read:avatar:jira                                                                                                                                         |
-| GET /rest/api/3/issue/{key}?fields=status                      | read:issue-meta:jira, read:issue-security-level:jira, read:issue.vote:jira, read:issue.changelog:jira, read:avatar:jira, read:issue:jira, read:status:jira, read:user:jira, read:field-configuration:jira |
-| GET /rest/api/3/issue/{key}/transitions                        | read:issue.transition:jira, read:status:jira, read:field-configuration:jira                                                                                                                               |
-| POST /rest/api/3/issue/{key}/transitions                       | write:issue:jira, write:issue.property:jira                                                                                                                                                               |
-| GET /rest/api/3/issue/{issueIdOrKey}/comment                   | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, read:avatar:jira                                                               |
-| POST /rest/api/3/issue/{issueIdOrKey}/comment                  | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, write:comment:jira, read:avatar:jira                                           |
-| GET /rest/api/3/issue/{issueIdOrKey}/comment/{id}              | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, read:avatar:jira                                                               |
-| GET /rest/api/3/attachment/{id}                                | read:attachment:jira, read:user:jira, read:application-role:jira, read:avatar:jira, read:group:jira                                                                                                       |
-| GET /rest/api/3/attachment/content/{id}                        | read:attachment:jira                                                                                                                                                                                      |
-| GET /rest/api/3/attachment/thumbnail/{id}                      | read:attachment:jira                                                                                                                                                                                      |
-| GET /rest/api/3/attachment/meta                                | read:instance-configuration:jira                                                                                                                                                                          |
-| POST /rest/api/3/issue/{issueIdOrKey}/attachments              | read:user:jira, write:attachment:jira, read:attachment:jira, read:avatar:jira                                                                                                                             |
+| Endpoint                                                            | Required granular scopes                                                                                                                                                                                  |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET /rest/api/3/status                                              | read:status:jira                                                                                                                                                                                          |
+| GET /rest/api/3/myself                                              | read:application-role:jira, read:group:jira, read:user:jira, read:avatar:jira                                                                                                                             |
+| GET /rest/agile/1.0/board/{boardId}/configuration                   | read:board-scope.admin:jira-software, read:project:jira                                                                                                                                                   |
+| GET /rest/agile/1.0/board/{boardId}/sprint                          | read:sprint:jira-software                                                                                                                                                                                 |
+| GET /rest/software/1.0/board/{boardId}/backlog                      | read:board-scope:jira-software, read:issue-details:jira                                                                                                                                                   |
+| GET /rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue      | read:sprint:jira-software, read:issue-details:jira, read:jql:jira                                                                                                                                         |
+| GET /rest/api/3/search/jql                                          | read:issue-details:jira, read:audit-log:jira, read:avatar:jira, read:field-configuration:jira, read:issue-meta:jira                                                                                       |
+| GET /rest/api/3/issue/{key}/changelog                               | read:issue.changelog:jira, read:issue-meta:jira, read:avatar:jira                                                                                                                                         |
+| GET /rest/api/3/issue/{key}?fields=status                           | read:issue-meta:jira, read:issue-security-level:jira, read:issue.vote:jira, read:issue.changelog:jira, read:avatar:jira, read:issue:jira, read:status:jira, read:user:jira, read:field-configuration:jira |
+| GET /rest/api/3/issue/{key}/transitions                             | read:issue.transition:jira, read:status:jira, read:field-configuration:jira                                                                                                                               |
+| POST /rest/api/3/issue/{key}/transitions                            | write:issue:jira, write:issue.property:jira                                                                                                                                                               |
+| GET /rest/api/3/issue/{issueIdOrKey}/comment                        | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, read:avatar:jira                                                               |
+| POST /rest/api/3/issue/{issueIdOrKey}/comment                       | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, write:comment:jira, read:avatar:jira                                           |
+| GET /rest/api/3/issue/{issueIdOrKey}/comment/{id}                   | read:comment:jira, read:comment.property:jira, read:group:jira, read:project:jira, read:project-role:jira, read:user:jira, read:avatar:jira                                                               |
+| GET /rest/api/3/attachment/{id}                                     | read:attachment:jira, read:user:jira, read:application-role:jira, read:avatar:jira, read:group:jira                                                                                                       |
+| GET /rest/api/3/attachment/content/{id}                             | read:attachment:jira                                                                                                                                                                                      |
+| GET /rest/api/3/attachment/thumbnail/{id}                           | read:attachment:jira                                                                                                                                                                                      |
+| GET /rest/api/3/attachment/meta                                     | read:instance-configuration:jira                                                                                                                                                                          |
+| POST /rest/api/3/issue/{issueIdOrKey}/attachments                   | read:user:jira, write:attachment:jira, read:attachment:jira, read:avatar:jira                                                                                                                             |
+| GET /rest/api/3/mypermissions                                       | read:permission:jira                                                                                                                                                                                      |
+| GET /rest/api/3/issue/createmeta/{project}/issuetypes and /{typeId} | read:issue-meta:jira, read:avatar:jira, read:field-configuration:jira                                                                                                                                     |
+| POST /rest/api/3/issue                                              | read:issue:jira, write:issue:jira, write:comment:jira, write:comment.property:jira, write:attachment:jira                                                                                                 |
+| GET /rest/api/3/issueLinkType                                       | read:issue-link-type:jira                                                                                                                                                                                 |
+| POST /rest/api/3/issueLink                                          | write:comment:jira, write:issue:jira, write:issue-link:jira                                                                                                                                               |
+| PUT /rest/api/3/issue/{key}/comment/{id}                            | read:avatar:jira, read:comment.property:jira, read:comment:jira, read:group:jira, read:project-role:jira, read:project:jira, read:user:jira, write:comment:jira                                           |
+| POST /rest/agile/1.0/sprint/{sprintId}/issue                        | write:sprint:jira-software                                                                                                                                                                                |
+| POST /rest/agile/1.0/backlog/issue                                  | write:board-scope:jira-software                                                                                                                                                                           |
+| GET /rest/api/3/issue/{key}/remotelink                              | read:issue.remote-link:jira, read:status:jira                                                                                                                                                             |
+| POST /rest/api/3/issue/{key}/remotelink                             | read:issue.remote-link:jira, write:issue.remote-link:jira, write:issue:jira                                                                                                                               |
+| GET /rest/api/3/issue/{key}/watchers                                | read:avatar:jira, read:issue.watcher:jira, read:user:jira                                                                                                                                                 |
+| POST or DELETE /rest/api/3/issue/{key}/watchers                     | write:issue.watcher:jira                                                                                                                                                                                  |
 
-Sources: [current user](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-myself/#api-rest-api-3-myself-get), [board and sprint reads](https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/), [enhanced search](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-get), [issue and transition operations](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/), [comments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/), [attachments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/), [full platform OpenAPI specification](https://dac-static.atlassian.com/cloud/jira/platform/swagger-v3.v3.json), [software OpenAPI specification](https://dac-static.atlassian.com/cloud/jira/software/swagger.v3.json).
+See [current user](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-myself/#api-rest-api-3-myself-get), [board and sprint reads](https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/), [enhanced search](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-search/#api-rest-api-3-search-jql-get), [issue and transition operations](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/), [comments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-comments/), [attachments](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-attachments/), [full platform OpenAPI specification](https://dac-static.atlassian.com/cloud/jira/platform/swagger-v3.v3.json), [software OpenAPI specification](https://dac-static.atlassian.com/cloud/jira/software/swagger.v3.json).
 
 The plugin discovers the cloud ID from the configured site's public `/_edge/tenant_info` endpoint without sending credentials. Authenticated calls go only to `https://api.atlassian.com/ex/jira/{cloudId}`. Redirects are rejected. The env file is parsed as data and never executed or loaded into the process environment.
 
@@ -216,7 +262,7 @@ See the [credential-handling audit](CREDENTIAL_SECURITY.md) for enforced file ch
 
 Open **Worklogs** in issue details to view the entries Jira makes visible to your account. Choose **Log time** to enter minutes and review the issue, account, start time, UTC offset and remaining estimate before submitting. New entries use default issue visibility. If delivery is uncertain, open **Jira operations** and check the existing entry before logging time again.
 
-For scoped REST tokens, check the granular scopes for **Get issue worklogs** and **Add worklog**, including worklog property access for delivery reconciliation. The Jira project must allow time tracking and grant **Work on issues** to record time. [Jira worklog permissions and scopes](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-worklogs/)
+Keep these four additional scopes if you use worklogs. Reading uses `read:issue-worklog:jira` and `read:issue-worklog.property:jira`. Submitting also uses `write:issue-worklog:jira` and `write:issue-worklog.property:jira`. The Jira project must allow time tracking and grant **Work on issues** to record time. [Jira worklog permissions and scopes](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-worklogs/)
 
 ### Local work timer
 

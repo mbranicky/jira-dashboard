@@ -5,6 +5,41 @@ const button = (name: string) => cy.get('[role="button"][aria-label="' + name + 
 const panel = () => cy.get('[data-testid="popover-Search Jira"]');
 const input = () => cy.get('[aria-label="Jira issue key, URL or summary"]');
 beforeEach(() => stubRpc());
+for (const width of [390, 1280]) {
+  it(`aligns both back actions when inspecting a Jira result in Commands at ${width}px`, () => {
+    cy.viewport(width, 820);
+    const result = issue('APP-99', 'Fix login');
+    cy.intercept('POST', '/__rpc/issue.search', { body: { issues: [result] } });
+    cy.intercept('POST', '/__rpc/workspace.issue-read', { body: { site, issue: result, details } });
+    mount(<Harness />);
+    button('Commands').click();
+    button('Actions · Search Jira').click();
+    input().type('login{enter}');
+    button('Inspect APP-99 · Fix login').click();
+    const commands = () => cy.get('[data-testid="popover-Commands"]');
+    commands()
+      .should('contain.text', 'Fix login')
+      .should((menu) => {
+        const [back, results] = menu.find(
+          '[aria-label="Back to commands"], [aria-label="Back to results"]',
+        );
+        const arrow = (el: HTMLElement) => el.querySelector('svg')!.getBoundingClientRect();
+        expect(arrow(results).left).to.be.closeTo(arrow(back).left, 1);
+        expect(results.lastElementChild!.getBoundingClientRect().left).to.be.closeTo(
+          back.lastElementChild!.getBoundingClientRect().left,
+          1,
+        );
+        expect(results.getBoundingClientRect().height).to.equal(
+          back.getBoundingClientRect().height,
+        );
+      });
+    commands().screenshot('commands-back-actions-' + width, { overwrite: true });
+    button('Back to results').click();
+    input().should('have.value', 'login');
+    button('Back to commands').click();
+    button('Actions · Search Jira').should('be.visible');
+  });
+}
 for (const transport of ['rest', 'mcp', 'twg'] as const) {
   it(
     transport +

@@ -109,6 +109,13 @@ test('checks a single assigned issue and preserves partial permission evidence',
     move: true,
     comment: false,
     upload: null,
+    create: null,
+    subtask: null,
+    link: null,
+    editComment: null,
+    planning: null,
+    watch: null,
+    reference: null,
   });
   assert.equal(permissionReads, 1);
   for (const [status, message, expected] of [

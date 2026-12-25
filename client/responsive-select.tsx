@@ -43,6 +43,12 @@ export function ResponsiveSelect({
     if (!next) onClose?.();
   };
   const selected = selectedLabel ?? options.find((o) => o.value === value)?.label ?? value;
+  const inlineSize = {
+    flexGrow: compact ? 1 : 0,
+    flexBasis: compact ? 0 : 'auto',
+    flexShrink: 1,
+    minWidth: 0,
+  } as const;
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -63,15 +69,7 @@ export function ResponsiveSelect({
       >
         {label}
       </Text>
-      <View
-        style={
-          inline
-            ? { flexShrink: 1, minWidth: 0 }
-            : stacked
-              ? {}
-              : { flex: 1, maxWidth: 360, minWidth: 0 }
-        }
-      >
+      <View style={inline ? inlineSize : stacked ? {} : { flex: 1, maxWidth: 360, minWidth: 0 }}>
         <OverlayMenu
           open={open && !disabled}
           onOpenChange={changeOpen}
@@ -100,11 +98,11 @@ export function ResponsiveSelect({
               })}
             >
               <Text
+                numberOfLines={inline && compact ? 1 : undefined}
                 style={{
                   ...type.body,
                   color: c.foreground,
-                  flexShrink: 1,
-                  ...(!inline ? { flex: 1 } : {}),
+                  ...(inline ? inlineSize : { flex: 1 }),
                 }}
               >
                 {selected}

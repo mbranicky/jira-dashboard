@@ -142,7 +142,16 @@ export function SavedBoards({
             </Text>
           ) : null}
         </OverlayMenu>
-        <View testID="board-selector" style={{ maxWidth: '100%', flexShrink: 1 }}>
+        <View
+          testID="board-selector"
+          style={{
+            flexGrow: compact ? 1 : 0,
+            flexBasis: compact ? 0 : 'auto',
+            flexShrink: 1,
+            minWidth: 0,
+            maxWidth: '100%',
+          }}
+        >
           <ResponsiveSelect
             theme={theme}
             compact={compact}

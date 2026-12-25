@@ -21,7 +21,7 @@ const twgPage = z.object({
   pageInfo: z.object({ hasNextPage: z.boolean(), nextCursor: z.string().nullish() }).optional(),
 });
 
-export function discoveryQuery(site: string, query: string, project: string) {
+export function discoveryQuery(site: string, query: string, project: string, ranked = false) {
   const scope = project.toUpperCase();
   if (scope && !/^[A-Z][A-Z0-9_]*$/.test(scope)) throw Error('Use a project key such as TEAM.');
   let key = query.toUpperCase();
@@ -58,7 +58,7 @@ export function discoveryQuery(site: string, query: string, project: string) {
   if (!terms?.length) throw Error('Enter a word from the summary, an issue key or a Jira URL.');
   const clauses = terms.map((term) => 'summary ~ "' + term + '"');
   if (scope) clauses.unshift('project = "' + scope + '"');
-  return { jql: clauses.join(' AND ') + ' ORDER BY updated DESC, key ASC' };
+  return { jql: clauses.join(' AND ') + (ranked ? '' : ' ORDER BY updated DESC, key ASC') };
 }
 
 async function mcpPage(reader: McpIssueReader, site: string, jql: string, cursor?: string) {

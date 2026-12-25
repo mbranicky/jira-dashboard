@@ -27,6 +27,15 @@ export const commentSchema = z.object({
   updated: z.string().nullable(),
   blocks: z.array(richBlockSchema),
   restricted: z.boolean(),
+  edit: z
+    .object({
+      text: z.string(),
+      version: z.string(),
+      audience: z.string().optional(),
+      accountId: z.string(),
+      prefix: z.object({ label: z.string(), href: z.string() }).optional(),
+    })
+    .optional(),
 });
 export type JiraComment = z.infer<typeof commentSchema>;
 const key = z.string().regex(/^[A-Z][A-Z0-9_]*-[1-9]\d*$/);

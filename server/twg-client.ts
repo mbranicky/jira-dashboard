@@ -1,3 +1,4 @@
+import { twgActionContracts } from './twg-action-check';
 import { workspaceFields } from './detail-fields';
 import { TwgFailure, failureFromOutput } from './twg-errors';
 import { parseTwgOutput } from './twg-output';
@@ -107,12 +108,13 @@ export class TwgConnection {
       }
     };
     try {
-      const [move, comment, upload] = await Promise.all([
+      const [move, comment, upload, actions] = await Promise.all([
         supports(['transition'], ['--id', '--transition-id', '--fields-json']),
         supports(['comment', 'create'], ['--issue-id', '--body', '--body-format']),
         supports(['attachment', 'upload'], ['--issue-id', '--file']),
+        twgActionContracts((args) => this.json(args)),
       ]);
-      return { move, comment, upload };
+      return { move, comment, upload, ...actions };
     } finally {
       this.pending.delete(controller);
     }
@@ -447,6 +449,10 @@ export class TwgConnection {
       target,
     );
   }
+  issueAction(target: { site: string; profile: string }, args: string[]) {
+    // Only host-constructed commands. Never accept CLI options from an RPC.
+    return this.scoped(['jira', 'workitem', ...args], target);
+  }
   private scoped(args: string[], target: { site: string; profile: string }) {
     const value = twgTarget.parse(target);
     return this.json([...args, '--site', new URL(value.site).hostname, '--profile', value.profile]);
@@ -458,6 +464,51 @@ export class TwgConnection {
     this.closed = true;
     for (const controller of this.pending) controller.abort();
     this.pending.clear();
+  }
+  readPlanningPage(
+    target: { site: string; profile: string },
+    boardId: number,
+    startAt: number,
+    maxResults: number,
+    fields: string[],
+    jql?: string,
+    sprint?: number,
+  ) {
+    if (
+      !Number.isSafeInteger(boardId) ||
+      boardId < 1 ||
+      !Number.isSafeInteger(startAt) ||
+      startAt < 0
+    )
+      throw Error('Invalid backlog request.');
+    const args =
+      sprint === undefined
+        ? [
+            'jira',
+            'board',
+            'backlog',
+            'query',
+            '--id',
+            String(boardId),
+            '--variables-json',
+            JSON.stringify({ startAt, maxResults, fields: fields.join(','), jql }),
+          ]
+        : [
+            'jira',
+            'sprint',
+            'workitems',
+            'query',
+            '--sprint-id',
+            String(sprint),
+            '--start-at',
+            String(startAt),
+            '--max-results',
+            String(maxResults),
+            '--fields',
+            fields.join(','),
+            ...(jql ? ['--jql', jql] : []),
+          ];
+    return this.scoped(args, target);
   }
   readDashboard(
     kind: 'identity' | 'sprints' | 'issues',

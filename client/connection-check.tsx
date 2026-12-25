@@ -1,4 +1,4 @@
-import { diagnosticReport } from '../shared/diagnostic-report';
+import { diagnosticReport, tokenScopeGuide } from '../shared/diagnostic-report';
 import { radii } from './radii';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
@@ -69,6 +69,7 @@ export function ConnectionCheckResult({
   const c = theme.colors;
   const [tab, setTab] = useState<'Connection results' | 'Diagnostic report'>('Connection results');
   const details = tab === 'Connection results';
+  const [showScopes, setShowScopes] = useState(false);
   const [gridWidth, setGridWidth] = useState(0);
   const columnGap = 20;
   const columns = Math.max(
@@ -81,19 +82,18 @@ export function ConnectionCheckResult({
   const report = diagnosticReport(result, transport, consent);
   const permissionNote = result.permissionCheckReason
     ? {
-        'missing-scope':
-          'The Jira token lacks read:permission:jira. Create a replacement token with your current scopes plus read:permission:jira, update the token in your configured credentials file, then select Test connection again.',
+        'missing-scope': 'Jira requires read:permission:jira for the permission lookup.',
         'no-issue':
           'No issue is assigned to you in the checked sprint. Select Test connection again once you have an assigned issue there.',
         'no-sprint': 'There is no active or future sprint to check for assigned issues.',
         unavailable: 'The Jira permission lookup failed. Select Test connection again to retry.',
       }[result.permissionCheckReason]
     : result.issuePermissions
-      ? 'Permissions apply to the first assigned issue in the checked sprint.'
+      ? 'Permissions apply to the first assigned issue and its project. Write scopes are unverified.'
       : !result.ok
         ? 'The connection check did not finish. Resolve the failed check in Connection results and select Test connection again.'
         : transport !== 'rest'
-          ? 'This connection does not provide an issue permission lookup.'
+          ? 'Tool checks use local definitions. Jira permissions and writes are unverified.'
           : undefined;
   const checks = details ? result.steps : report.checks;
   return (
@@ -207,6 +207,36 @@ export function ConnectionCheckResult({
             })}
           </View>
         </View>
+        {report.backlog ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 6,
+              borderTopWidth: 1,
+              borderColor: c.border,
+              paddingTop: 8,
+            }}
+          >
+            <Icon name="List" size={14} color={c.foregroundMuted} />
+            <Text style={{ fontSize: 13, color: c.foreground }}>Board backlog</Text>
+            <Text
+              selectable
+              style={{
+                fontSize: 12,
+                marginLeft: 'auto',
+                color: report.backlog === 'passed' ? c.statusSuccess : c.foregroundMuted,
+              }}
+            >
+              {report.backlog === 'passed'
+                ? 'Readable'
+                : report.backlog === 'missing-scope'
+                  ? 'Check backlog read scopes'
+                  : 'Read unavailable'}
+            </Text>
+          </View>
+        ) : null}
         {details ? (
           <Text style={{ color: c.foregroundMuted, fontSize: 12, lineHeight: 18 }}>
             Read-only check of the values above. Settings are not saved.{' '}
@@ -215,59 +245,220 @@ export function ConnectionCheckResult({
               : ''}
           </Text>
         ) : (
-          <View style={{ gap: 4 }}>
-            <Text
-              accessibilityRole="header"
-              style={{ color: c.foreground, fontSize: 13, lineHeight: 18 }}
+          <View style={{ gap: 6 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+              }}
             >
-              Jira actions
-            </Text>
+              <Text
+                accessibilityRole="header"
+                style={{ color: c.foreground, fontSize: 13, fontWeight: '600' }}
+              >
+                Jira actions
+              </Text>
+              {transport === 'rest' ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: showScopes }}
+                  onPress={() => setShowScopes(!showScopes)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 }}
+                >
+                  <Text style={{ color: c.foreground, fontSize: 12 }}>
+                    {showScopes ? 'Hide token scopes' : 'Show token scopes'}
+                  </Text>
+                  <Icon
+                    name={showScopes ? 'ChevronUp' : 'ChevronDown'}
+                    size={14}
+                    color={c.foregroundMuted}
+                  />
+                </Pressable>
+              ) : null}
+            </View>
             {permissionNote ? (
               <Text selectable style={{ color: c.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
                 {permissionNote}
               </Text>
             ) : null}
-            {report.actions.map((action) => {
-              const color =
-                action.permission === 'Permission granted'
-                  ? c.statusSuccess
-                  : action.permission === 'Permission denied'
-                    ? c.statusDanger
-                    : c.foregroundMuted;
-              return (
-                <View
-                  key={action.label}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    flexWrap: 'wrap',
-                    gap: 8,
-                    paddingVertical: 6,
-                    borderBottomWidth: 1,
-                    borderColor: c.border,
-                  }}
-                >
-                  <View style={{ minWidth: 136, gap: 2 }}>
-                    <Text selectable style={{ color: c.foreground, fontSize: 14 }}>
-                      {action.label}
-                    </Text>
-                    <Text selectable style={{ color: c.foregroundMuted, fontSize: 12 }}>
-                      {action.capability}
+            {report.scopeHints.length ? (
+              <View
+                style={{
+                  gap: 4,
+                  borderLeftWidth: 2,
+                  borderLeftColor: c.statusWarning,
+                  paddingLeft: 10,
+                }}
+              >
+                <Text style={{ color: c.foreground, fontSize: 13, fontWeight: '600' }}>
+                  Check these read scopes
+                </Text>
+                <Text selectable style={{ color: c.foreground, fontSize: 12, lineHeight: 18 }}>
+                  {report.scopeHints.join(' · ')}
+                </Text>
+                <Text style={{ color: c.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
+                  Keep your current scopes and add any missing ones to a replacement Jira token.
+                  Update JIRA_API_TOKEN in your credentials file, then select Test connection again.
+                </Text>
+              </View>
+            ) : null}
+            {transport === 'rest' && showScopes ? (
+              <View style={{ gap: 6, paddingVertical: 4 }}>
+                <Text style={{ color: c.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
+                  These 11 scopes extend the previous 27 to 38. Keep the four extra scopes for
+                  worklogs if you use them. Creating a related issue also needs issue links. Editing
+                  your own comments requires the permission lookup. This list describes
+                  requirements. It cannot confirm your token’s write scopes.
+                </Text>
+                {tokenScopeGuide.map(([name, ...scopes]) => (
+                  <View
+                    key={name}
+                    style={{ flexDirection: gridWidth >= 600 ? 'row' : 'column', gap: 2 }}
+                  >
+                    <Text style={{ color: c.foreground, fontSize: 12, width: 150 }}>{name}</Text>
+                    <Text
+                      selectable
+                      style={{
+                        color: c.foregroundMuted,
+                        fontSize: 12,
+                        flexShrink: 1,
+                        lineHeight: 16,
+                      }}
+                    >
+                      {scopes.join(' · ')}
                     </Text>
                   </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Icon name="Info" size={14} color={color} />
-                    <Text selectable style={{ color, fontSize: 12 }}>
-                      {action.permission}
-                    </Text>
-                  </View>
-                </View>
-              );
-            })}
+                ))}
+              </View>
+            ) : null}
+            <ActionRows
+              theme={theme}
+              actions={report.actions}
+              compact={gridWidth < 600}
+              rest={transport === 'rest'}
+            />
+            {transport === 'rest' ? (
+              <Text style={{ color: c.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
+                Watching checks Browse access for your own account. Jira checks the target issue,
+                workflow and token when you submit a change.
+              </Text>
+            ) : null}
           </View>
         )}
       </View>
+    </View>
+  );
+}
+
+function ActionRows({
+  theme,
+  actions,
+  compact,
+  rest,
+}: {
+  theme: SettingsTheme;
+  actions: ReturnType<typeof diagnosticReport>['actions'];
+  compact: boolean;
+  rest: boolean;
+}) {
+  const c = theme.colors;
+  const muted = { color: c.foregroundMuted, fontSize: 12, lineHeight: 16 };
+  return (
+    <View>
+      {!compact ? (
+        <View style={{ flexDirection: 'row', gap: 12, paddingVertical: 4 }}>
+          <Text style={{ ...muted, flex: 1 }}>Action</Text>
+          <Text style={{ ...muted, flex: 1 }}>{rest ? 'Read check' : 'Tool support'}</Text>
+          <Text style={{ ...muted, width: 196, textAlign: 'right' }}>Jira permission</Text>
+        </View>
+      ) : null}
+      {actions.map(({ label, permission, capability }) => {
+        const granted = permission === 'Permission granted',
+          denied = permission === 'Permission denied';
+        const color = granted ? c.statusSuccess : denied ? c.statusDanger : c.foregroundMuted;
+        const warning =
+          capability === 'Scope mismatch' ||
+          capability === 'Read failed' ||
+          capability === 'Tool unavailable or incompatible';
+        const status = (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: compact ? 'flex-start' : 'flex-end',
+              gap: 5,
+              width: compact ? undefined : 196,
+            }}
+          >
+            <Icon
+              name={granted ? 'Check' : denied ? 'CircleAlert' : 'Minus'}
+              size={14}
+              color={color}
+            />
+            <Text selectable style={{ ...muted, color, flexShrink: 1 }}>
+              {permission}
+            </Text>
+          </View>
+        );
+        const title = (
+          <Text
+            selectable
+            style={{
+              color: c.foreground,
+              fontSize: 13,
+              lineHeight: 18,
+              flex: compact ? undefined : 1,
+            }}
+          >
+            {label}
+          </Text>
+        );
+        const detail = (
+          <Text
+            selectable
+            style={{
+              ...muted,
+              flex: compact ? undefined : 1,
+              color: warning ? c.statusWarning : c.foregroundMuted,
+            }}
+          >
+            {capability}
+          </Text>
+        );
+        return (
+          <View
+            key={label}
+            testID="diagnostic-action"
+            style={{ borderTopWidth: 1, borderColor: c.border, paddingVertical: 6 }}
+          >
+            {compact ? (
+              <View style={{ gap: 3 }}>
+                {title}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    justifyContent: 'space-between',
+                    rowGap: 2,
+                    columnGap: 8,
+                  }}
+                >
+                  {detail}
+                  {status}
+                </View>
+              </View>
+            ) : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                {title}
+                {detail}
+                {status}
+              </View>
+            )}
+          </View>
+        );
+      })}
     </View>
   );
 }

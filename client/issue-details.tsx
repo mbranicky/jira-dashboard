@@ -1,3 +1,4 @@
+import { IssueActions, WebLinks } from './issue-actions';
 import { IssueHistory } from './issue-history';
 import { IssuePin } from './personal-issues';
 import { useAppActive } from './refresh';
@@ -88,6 +89,7 @@ export function IssueDetails({
   onClose: () => void;
   onOpenJira: () => void;
 }) {
+  const ctx = { issueKey: issue.key, hostId, revision: connectionRevision, theme };
   const [descriptionExpanded, setDescriptionExpanded] = useState(true);
   const read = useRpc(readIssueDetails);
   const active = useAppActive();
@@ -141,6 +143,13 @@ export function IssueDetails({
               align="left"
               onPress={onOpenJira}
             />
+            {!readOnly && query.data && connectionRevision ? (
+              <IssueActions
+                key={JSON.stringify([hostId, connectionRevision, issue.key])}
+                ctx={ctx}
+                sprintId={sprintId}
+              />
+            ) : null}
           </IssueMeta>
         }
       />
@@ -217,6 +226,13 @@ export function IssueDetails({
                 value={query.data.relationships}
                 theme={theme}
               />
+              {connectionRevision ? (
+                <WebLinks
+                  key={JSON.stringify([hostId, connectionRevision, issue.key])}
+                  ctx={ctx}
+                  readOnly={readOnly}
+                />
+              ) : null}
               <IssueHistory theme={theme} issueKey={issue.key} />
             </>
           ) : null}
@@ -283,7 +299,7 @@ export function IssueDetails({
     </DetailsShell>
   );
 }
-function DetailsShell({
+export function DetailsShell({
   issueKey,
   theme,
   onClose,

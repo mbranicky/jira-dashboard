@@ -1,3 +1,4 @@
+import { twgPage, checkBacklog } from './backlog';
 import { z } from 'zod';
 import { TwgConnection, TwgCompatibilityError } from './twg-client';
 import { TwgFailure } from './twg-errors';
@@ -72,6 +73,7 @@ export async function checkTwgConnection(
       steps,
       version: build.success ? build.data.data.build.version : undefined,
       contracts: await cli.writeContracts(),
+      backlog: await checkBacklog(() => twgPage(cli, target, input.boardId)),
     };
   } catch (error) {
     const message =

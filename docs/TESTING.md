@@ -1,5 +1,17 @@
 # Testing Jira Sprint Workspace
 
+## Ranked backlog
+
+Run `node --import tsx --test tests/backlog.test.ts tests/issue-actions.test.ts` and `npm run test:ui -- --spec cypress/component/backlog.cy.tsx`. Test with a partial page, an unassigned issue and a teammate’s issue. Verify the default order, independent sprint and backlog filters, paging, keyboard selection and the move preview. From page two, choose **Sort backlog → Priority**. Check that results start on page one and that ordering continues across pages. Verify that search survives a sort change, **Recently updated** shows Jira timestamps, and **Jira order** restores the original ranking without changing sprint layout. Stop at **Cancel** for a read-only check. Confirm a missing scope keeps sprint access available.
+
+## Issue actions for 2.2.0
+
+Run `node --import tsx --test tests/action-check.test.ts tests/connection-check.test.ts` for the diagnostic checks. The fixtures verify GET-only REST requests, partial permissions, scope mismatches, redaction, MCP tool definitions and TWG help. Run `npm run test:ui -- --spec cypress/component/diagnostic-report.cy.tsx` to check the report at desktop and mobile widths. Confirm that read failures and Jira grants appear separately and that only REST shows **Show token scopes**.
+
+Run `node --import tsx --test tests/issue-actions.test.ts` for the REST, MCP and TWG scenarios. These use synthetic data. They cover relationship direction, required fields, partial creation, comment visibility, sprint membership, URL safety, authenticated watch state and uncertain delivery.
+
+Run `npm run test:ui -- --spec cypress/component/issue-actions.cy.tsx` to exercise the dark-theme desktop and narrow layouts in Chrome. The component harness intercepts Jira RPCs. Check that the creation form only submits after review, the created issue opens in the inspector, and a rejected comment edit keeps its draft. No live Jira write is needed.
+
 ## Paseo 0.22 compatibility in 2.1.0
 
 Run `npm ci` and `npm run check` with the locked 0.21.0 SDKs. In a separate copy, install `@getpaseo/plugin@0.22.1` and `@getpaseo/client@0.22.1` using `npm install --no-save --ignore-scripts` and repeat both the checks and Chrome suite. Use a separate daemon home for runtime tests. Verify that an unconfigured board prompts for setup after reload, and check workspace label reads through the owner socket. The fallback for older daemons reads credentials only from the selected home after identity verification.
