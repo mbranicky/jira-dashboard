@@ -1,3 +1,7 @@
+import { createFields, encodeCreateFields } from './create-fields';
+import { requireCreateAccess } from './create-projects';
+import type { Services } from './issue-actions';
+import { markdownToAdf } from '../shared/comments';
 import { mcpInput } from './mcp-action-inputs';
 import { readBack } from './operation-errors';
 import { z } from 'zod';
@@ -123,6 +127,7 @@ export async function creationMeta(
   io: ActionTransport,
   project: string,
   typeId?: string,
+  standalone = false,
 ): Promise<ActionMeta> {
   const base = 'issue/createmeta/' + project + '/issuetypes';
   const data = await metadataRows(
@@ -158,50 +163,7 @@ export async function creationMeta(
     },
     ['fields', 'values', 'requiredFields'],
   );
-  const fields: NonNullable<ActionMeta['fields']> = [];
-  for (const value of raw) {
-    const f = record.parse(value),
-      key = z.string().parse(f.fieldId ?? f.key ?? f.id);
-    if (
-      ['summary', 'project', 'issuetype'].includes(key) ||
-      (key === 'parent' && selected.subtask) ||
-      f.required === false ||
-      f.hasDefaultValue === true
-    )
-      continue;
-    const schema = record.parse(f.schema ?? {});
-    const options = z
-      .array(
-        z.object({
-          id,
-          name: z.string().optional(),
-          value: z.string().optional(),
-          disabled: z.boolean().optional(),
-        }),
-      )
-      .safeParse(f.allowedValues);
-    const choices = options.success
-      ? options.data
-          .filter((o) => !o.disabled)
-          .map((o) => ({ id: o.id, name: o.name ?? o.value ?? o.id }))
-      : [];
-    const kind =
-      key === 'description'
-        ? 'string'
-        : !/^customfield_\d+$|^priority$/.test(key)
-          ? 'unsupported'
-          : choices.length && schema.type !== 'array'
-            ? 'option'
-            : f.allowedValues != null
-              ? 'unsupported'
-              : schema.type === 'number'
-                ? 'number'
-                : schema.type === 'string' && !String(schema.custom).includes('textarea')
-                  ? 'string'
-                  : 'unsupported';
-    fields.push({ id: key, name: String(f.name ?? f.fieldName ?? key), kind, options: choices });
-  }
-  return { types, fields };
+  return { types, ...createFields(raw, io.mode, selected.subtask, standalone) };
 }
 export function plainDoc(text: string) {
   return {
@@ -216,16 +178,20 @@ export async function prepareCreation(
   io: ActionTransport,
   key: string,
   change: Creation,
-  recheck: () => Promise<unknown>,
+  services: Services,
 ) {
   const { project, typeId, typeName, summary, description, parent, relation, values } = change;
-  const meta = await creationMeta(io, project, typeId);
+  if (change.standalone) {
+    if (key !== project || relation || parent) throw Error('Choose a project for this issue.');
+    await requireCreateAccess(io, project);
+  }
+  const meta = await creationMeta(io, project, typeId, change.standalone);
   const kind = meta.types?.find((t) => t.id === typeId && t.name === typeName);
-  if (!kind || kind.subtask !== !!parent || !!parent === !!relation)
+  if (!kind || kind.subtask !== !!parent || (!change.standalone && !!parent === !!relation))
     throw Error('Choose a valid parent or relationship.');
   if (parent && parent.split('-')[0] !== project)
     throw Error('The parent must be in the selected project.');
-  await issueFields(io, key, ['summary']);
+  if (!change.standalone) await issueFields(io, key, ['summary']);
   if (parent) {
     const p = await issueFields(io, parent, ['issuetype']);
     if (z.object({ subtask: z.boolean() }).parse(p.issuetype).subtask)
@@ -236,26 +202,21 @@ export async function prepareCreation(
       throw Error('Linking is unavailable on this connection.');
     await resolveType(io, relation);
   }
-  const extra: Record<string, unknown> = {};
-  for (const f of meta.fields ?? []) {
-    const value = f.id === 'description' ? description : values[f.id];
-    if (f.kind === 'unsupported' || !value?.trim())
-      throw Error('Check required field ' + f.name + ' in Jira.');
-    if (f.id === 'description') continue;
-    if (
-      (f.kind === 'option' && !f.options.some((x) => x.id === value)) ||
-      (f.kind === 'number' && !Number.isFinite(Number(value)))
-    )
-      throw Error('Check ' + f.name + '.');
-    extra[f.id] = f.kind === 'number' ? Number(value) : f.kind === 'option' ? { id: value } : value;
+  if (change.standalone && description && !meta.descriptionAllowed)
+    throw Error('Description is unavailable for this issue type.');
+  const extra = await encodeCreateFields(io, change, meta.fields ?? [], services);
+  const parentKey = parent || String(values.parent ?? '');
+  if (values.parent) {
+    const p = await issueFields(io, parentKey, ['issuetype']);
+    if (z.object({ subtask: z.boolean() }).parse(p.issuetype).subtask)
+      throw Error('A subtask cannot be a parent.');
   }
-  if (Object.keys(values).some((k) => !Object.hasOwn(extra, k)))
-    throw Error('Fields have changed. Reload the form.');
+  const { parent: _, ...additionalFields } = extra;
   const fields = {
     project: { key: project },
     issuetype: { id: typeId },
     summary,
-    ...(description ? { description: plainDoc(description) } : {}),
+    ...(description ? { description: markdownToAdf(description) } : {}),
     ...(parent ? { parent: { key: parent } } : {}),
     ...extra,
   };
@@ -264,9 +225,10 @@ export async function prepareCreation(
     issueTypeName: typeName,
     summary,
     ...(description ? { description } : {}),
-    ...(parent ? { parent } : {}),
-    ...(Object.keys(extra).length ? { additionalFields: extra } : {}),
+    ...(parentKey ? { parent: parentKey } : {}),
+    ...(Object.keys(additionalFields).length ? { additionalFields } : {}),
   };
+  const { priority, labels, assignee, ...custom } = additionalFields;
   const write = io.prepare({
     rest: 'issue',
     body: { fields },
@@ -277,22 +239,26 @@ export async function prepareCreation(
       project,
       '--type=' + typeName,
       '--summary=' + summary,
-      ...(description ? ['--description=' + description, '--description-format', 'plain'] : []),
-      ...(parent ? ['--parent', parent] : []),
-      ...(Object.keys(extra).length ? ['--fields-json', JSON.stringify(extra)] : []),
+      ...(description ? ['--description=' + description, '--description-format', 'markdown'] : []),
+      ...(parentKey ? ['--parent', parentKey] : []),
+      ...(assignee ? ['--assignee=me'] : []),
+      ...(priority ? ['--priority=' + values.priority] : []),
+      ...(Array.isArray(labels) ? ['--labels=' + labels.join(',')] : []),
+      ...(Object.keys(custom).length ? ['--fields-json', JSON.stringify(custom)] : []),
       '--yes',
     ],
   });
   return async () => {
     const result = record.parse(await write());
+    const data = record.parse(result.data ?? result);
     const created = z
       .object({ key: relationshipSchema.shape.key })
-      .parse(result.issue ?? result).key;
-    if (!created.startsWith(project + '-') || created === key || created === parent)
+      .parse(data.issue ?? data.workItem ?? data).key;
+    if (!created.startsWith(project + '-') || created === key || created === parentKey)
       throw Error('Unexpected created issue.');
     if (relation) {
       try {
-        await recheck();
+        await services.verify();
         const link = await prepareLink(io, key, created, relation);
         await link();
       } catch {

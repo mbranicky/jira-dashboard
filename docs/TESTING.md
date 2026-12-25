@@ -1,5 +1,9 @@
 # Testing Jira Sprint Workspace
 
+## Standalone issue creation
+
+Run `node --import tsx --test tests/new-issue.test.ts` for the REST, MCP and TWG request contracts and `npm run test:ui -- --spec cypress/component/new-issue.cy.tsx` for the Sprint and Backlog forms. Both use simulated submissions. For a read-only smoke test in Paseo, choose **Create issue**, select a project and issue type, inspect its fields, then cancel. Stop at **Review** when testing with a draft.
+
 ## Workspace preferences for 2.2.0
 
 Run `node --import tsx --test tests/settings-transfer.test.ts tests/notifications.test.ts tests/multiple-mappings.test.ts` and `npm run test:ui -- --spec cypress/component/workspace-tools.cy.tsx,cypress/component/multiple-mappings.cy.tsx`. See [capture instructions](https://github.com/mbranicky/jira-dashboard/blob/v2.2.0/assets/README.md) for the visual tour.

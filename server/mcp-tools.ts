@@ -13,6 +13,7 @@ export const MCP_CONTENT_TOOLS = [
   'downloadJiraIssueAttachment',
   'listJiraIssueTransitions',
   'listJiraStatuses',
+  'listJiraProjects',
   'listJiraProjectIssueTypesMetadata',
   'getJiraIssueTypeMetaWithFields',
   'listJiraIssueLinkTypes',

@@ -449,6 +449,23 @@ export class TwgConnection {
       target,
     );
   }
+  boardProjects(target: { site: string; profile: string }, boardId: number, start: number) {
+    return this.scoped(
+      [
+        'jira',
+        'board',
+        'projects',
+        'query',
+        '--id',
+        String(boardId),
+        '--start-at',
+        String(start),
+        '--max-results',
+        '50',
+      ],
+      target,
+    );
+  }
   issueAction(target: { site: string; profile: string }, args: string[]) {
     // Only host-constructed commands. Never accept CLI options from an RPC.
     return this.scoped(['jira', 'workitem', ...args], target);

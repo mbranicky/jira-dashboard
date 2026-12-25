@@ -96,6 +96,10 @@ try {
       'assets/mobile.png': '4cbdb4b5de04f073d8ab0a7e626dbfaa7512c03d2935a8087756e660542281c9',
       'assets/move-pending.png': '9c40f6272725e024a9deec80ca334d336efdba05efb899a91545d39af8866bd3',
       'assets/move-sprint.png': '97d0a6e975f58e7f9063dfab869dc051e3a5df106df0864cb84e5f29cc18582d',
+      'assets/new-issue-desktop.png':
+        '91f2d738c40e711ce7fb0889bdc88c1b5c76d069d34c5042daaeb3bce0f32c8a',
+      'assets/new-issue-mobile.png':
+        'f3164fc3dff5a6618f31defc1933edcbcfcfc5151c4468961f41007206952f02',
       'assets/personal.png': '7721e7e91802227228869214156543435d38067c3e0cce2c87f70d23222397cc',
       'assets/project-chooser.png':
         '65180e4b58a071249cd3ab05628cdf255c066941582d90ec18f06cebf272de79',

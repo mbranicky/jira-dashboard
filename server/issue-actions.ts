@@ -1,3 +1,4 @@
+import { requireCreateAccess } from './create-projects';
 import { mcpInput } from './mcp-action-inputs';
 import { readBack } from './operation-errors';
 import { z } from 'zod';
@@ -91,8 +92,10 @@ export async function inspect(
   const disabled = 'Enable Jira changes in Settings and check the connection supports this action.';
   switch (request.kind) {
     case 'create':
+      if (key === request.project && !request.typeId)
+        await requireCreateAccess(io, request.project);
       return io.available('createJiraIssue')
-        ? creationMeta(io, request.project, request.typeId)
+        ? creationMeta(io, request.project, request.typeId, key === request.project)
         : { unavailable: disabled };
     case 'link':
       return io.available('createJiraIssueLink')
@@ -117,7 +120,7 @@ export async function inspect(
 export async function prepareAction(io: ActionTransport, key: string, change: Change, s: Services) {
   switch (change.kind) {
     case 'create':
-      return prepareCreation(io, key, change, s.verify);
+      return prepareCreation(io, key, change, s);
     case 'link':
       return prepareLink(io, key, change.target, change.relation);
     case 'editComment':
