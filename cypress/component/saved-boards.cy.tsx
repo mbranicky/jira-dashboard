@@ -74,7 +74,7 @@ for (const light of [false, true])
       });
   });
 
-for (const width of [1920, 768, 390, 320])
+for (const width of [1920, 768, 600, 390, 320])
   it(`toolbar at ${width}px → shares a row when space permits and wraps without overflow`, () => {
     cy.viewport(width, 1000);
     stubRpc();
@@ -97,9 +97,54 @@ for (const width of [1920, 768, 390, 320])
           expect(
             Math.max(...bounds.map((r) => r.top)) - Math.min(...bounds.map((r) => r.top)),
           ).to.be.lessThan(4);
-        if (width <= 390) expect(bounds[3].top).to.be.greaterThan(bounds[0].bottom);
+        if (width < 760) {
+          const [manage, board, sprint, search] = bounds;
+          expect(board.right).to.be.closeTo(toolbar.right, 1);
+          expect(board.top).to.be.closeTo(manage.top, 1);
+          expect(sprint.top).to.be.greaterThan(board.bottom);
+          expect(search.top).to.be.greaterThan(sprint.bottom);
+        }
       });
   });
+
+it('keeps long board names on one line and shows the full name in the mobile menu', () => {
+  cy.viewport(320, 740);
+  stubRpc();
+  mount(<Harness />);
+  const name = 'Product experience and onboarding for enterprise customers';
+  button('Manage boards').click();
+  cy.get('[aria-label="Board name"]').type(name);
+  button('Save board').click();
+  button('Close Manage boards').click();
+  button('Board: ' + name)
+    .should('be.visible')
+    .should(([board]) => {
+      expect(board.getBoundingClientRect().height).to.be.closeTo(44, 1);
+    })
+    .click();
+  button(name).should('be.visible').and('have.text', name);
+});
+
+it('resizes the board picker when switching between compact and wide layouts', () => {
+  cy.viewport(390, 844);
+  stubRpc();
+  mount(<Harness />);
+  const checkEdge = () =>
+    cy.get('[data-testid="board-toolbar"]').should(([toolbar]) => {
+      const board = toolbar.querySelector('[aria-label^="Board: "]')!;
+      expect(board.getBoundingClientRect().right).to.be.closeTo(
+        toolbar.getBoundingClientRect().right,
+        1,
+      );
+    });
+  checkEdge();
+  cy.viewport(1440, 900);
+  cy.get('[data-testid="board-selector"]').should(([selector]) => {
+    expect(selector.getBoundingClientRect().width).to.be.at.most(320);
+  });
+  cy.viewport(600, 900);
+  checkEdge();
+});
 
 it('manage boards icon → first toolbar action with keyboard tooltip', () => {
   cy.viewport(1440, 1000);

@@ -122,10 +122,14 @@ export function OperationsProvider({ hostId, children }: { hostId: string; child
       if (pendingOperation(receipt)) continue;
       if (receipt.kind === 'move') refreshBoard = true;
       if (receipt.state !== 'confirmed' || old?.state === 'confirmed') continue;
-      if (receipt.kind === 'fields') refreshBoard = true;
-      if (['fields', 'move', 'worklog'].includes(receipt.kind)) affected.add(receipt.issueKey);
+      if (['fields', 'planning', 'create'].includes(receipt.kind)) refreshBoard = true;
+      if (['fields', 'move', 'worklog', 'create', 'link', 'planning'].includes(receipt.kind))
+        affected.add(receipt.issueKey);
     }
-    if (refreshBoard) refreshAfterChange(cache, ['jira-board', hostId, revision]);
+    if (refreshBoard) {
+      refreshAfterChange(cache, ['jira-board', hostId, revision]);
+      refreshAfterChange(cache, ['jira-backlog', hostId, revision]);
+    }
     for (const issueKey of affected)
       for (const name of ['jira-issue-details', 'jira-workspace-issue'])
         refreshAfterChange(cache, [name, hostId, revision, issueKey]);
@@ -503,6 +507,12 @@ export function OperationsMenu({ theme, site }: { theme: SettingsTheme; site: st
                       comment: 'Comment',
                       attachment: 'Attachment',
                       worklog: 'Worklog',
+                      create: receipt.resultId ? 'Created ' + receipt.resultId : 'Create issue',
+                      link: 'Issue link',
+                      planning: 'Sprint change',
+                      reference: 'Web link',
+                      watch: 'Watch setting',
+                      editComment: 'Comment edit',
                     }[receipt.kind]
                   }
                 </Text>

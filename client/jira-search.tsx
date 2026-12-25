@@ -115,8 +115,6 @@ export function SearchPanel({
       <>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Action
-            dense
-            flushLeft
             theme={theme}
             icon="ArrowLeft"
             label="Back to results"

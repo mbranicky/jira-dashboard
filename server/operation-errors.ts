@@ -44,3 +44,16 @@ export function rejectedResponse(
     retryAt,
   );
 }
+
+// A rejected verification read says nothing about whether the preceding write succeeded.
+export async function readBack<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (error) {
+    if (!(error instanceof OperationFailure)) throw error;
+    throw new OperationDeliveryFailure(
+      'Check the result in Jira.',
+      error.code === 'auth' || error.code === 'rate-limit' ? error.code : undefined,
+    );
+  }
+}

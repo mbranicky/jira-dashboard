@@ -1,12 +1,7 @@
+import { restPage, checkBacklog } from './backlog';
 import { z } from 'zod';
-import {
-  JiraPermissionScopeError,
-  parseBoardUrl,
-  loadCredentials,
-  createReader,
-  readSprints,
-  readIssues,
-} from './jira';
+import { checkIssueActions } from './action-check';
+import { parseBoardUrl, loadCredentials, createReader, readSprints, readIssues } from './jira';
 import type { connectionCheckResult } from '../shared/connection-check';
 // Explicit diagnostics bypass metadata caches so revoked credentials are not reported as valid.
 export async function checkConnection(
@@ -83,39 +78,11 @@ export async function checkConnection(
       fields: 'key',
     });
     passed('Independent issue search is available.');
-    if (issueKey) {
-      try {
-        const response = await get('/rest/api/3/mypermissions', {
-          issueKey,
-          permissions: 'TRANSITION_ISSUES,ADD_COMMENTS,CREATE_ATTACHMENTS',
-        });
-        const { permissions } = z
-          .object({ permissions: z.record(z.string(), z.unknown()) })
-          .parse(response);
-        const granted = (key: string) => {
-          const entry = z.object({ havePermission: z.boolean() }).safeParse(permissions[key]);
-          return entry.success ? entry.data.havePermission : null;
-        };
-        return {
-          ok: true,
-          steps,
-          issuePermissions: {
-            issueKey,
-            move: granted('TRANSITION_ISSUES'),
-            comment: granted('ADD_COMMENTS'),
-            upload: granted('CREATE_ATTACHMENTS'),
-          },
-        };
-      } catch (error) {
-        return {
-          ok: true,
-          steps,
-          permissionCheckReason:
-            error instanceof JiraPermissionScopeError ? 'missing-scope' : 'unavailable',
-        };
-      }
-    }
-    return { ok: true, steps, permissionCheckReason: sprint ? 'no-issue' : 'no-sprint' };
+    const [actions, backlog] = await Promise.all([
+      checkIssueActions(get, issueKey, !!sprint),
+      checkBacklog(() => restPage(get, id)),
+    ]);
+    return { ok: true, steps, ...actions, backlog };
   } catch (error) {
     steps.push({
       label,

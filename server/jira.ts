@@ -70,7 +70,7 @@ export function parseBoardUrl(value: string) {
   if (!Number.isSafeInteger(id) || id < 1) throw new Error('Invalid board ID.');
   return { site: url.origin, id };
 }
-export class JiraPermissionScopeError extends Error {}
+export class JiraScopeError extends Error {}
 
 export function createReader(
   cloudId: string,
@@ -80,10 +80,13 @@ export function createReader(
   if (!/^[a-f0-9-]{36}$/i.test(cloudId)) throw new Error('Invalid Jira cloud ID.');
   return async (path: string, query: Record<string, string> = {}) => {
     if (
-      !/^\/rest\/api\/3\/(field|myself|mypermissions|status|search\/jql)$|^\/rest\/agile\/1\.0\/board\/\d+\/(configuration|sprint)$|^\/rest\/software\/1\.0\/board\/\d+\/sprint\/\d+\/issue$/.test(
+      !/^\/rest\/api\/3\/(field|myself|mypermissions|issueLinkType|status|search\/jql)$|^\/rest\/agile\/1\.0\/board\/\d+\/(configuration|sprint)$|^\/rest\/software\/1\.0\/board\/\d+\/(sprint\/\d+\/issue|backlog)$/.test(
         path,
       ) &&
-      !/^\/rest\/api\/3\/issue\/[A-Z][A-Z0-9_]*-[1-9]\d*\/changelog$/.test(path) &&
+      !/^\/rest\/api\/3\/issue\/[A-Z][A-Z0-9_]*-[1-9]\d*\/(changelog|comment|remotelink|watchers)$/.test(
+        path,
+      ) &&
+      !/^\/rest\/api\/3\/issue\/createmeta\/[A-Z][A-Z0-9_]*\/issuetypes$/.test(path) &&
       !/^\/rest\/api\/3\/project\/[A-Z][A-Z0-9_]*\/statuses$/.test(path)
     )
       throw new Error('Unsupported read endpoint.');
@@ -116,13 +119,13 @@ export function createReader(
           'Check token scopes read:issue.changelog:jira, read:issue-meta:jira and read:avatar:jira.',
         );
       if (scopeMismatch && path === '/rest/api/3/mypermissions')
-        throw new JiraPermissionScopeError('Missing permission-read scope.');
+        throw new JiraScopeError('Missing permission-read scope.');
       if (scopeMismatch && path === '/rest/api/3/search/jql')
         throw new Error(
           'The Jira token needs these read scopes for workspace details: read:issue-details:jira, read:audit-log:jira, read:avatar:jira, read:field-configuration:jira, read:issue-meta:jira. Update jira.env, then refresh.',
         );
       if (scopeMismatch)
-        throw new Error(
+        throw new JiraScopeError(
           `Token scopes do not cover ${path}. Check the scopes in docs/JIRA_SETUP.md.`,
         );
       const hints: Record<number, string> = {
@@ -141,7 +144,7 @@ export function createReader(
   };
 }
 type Read = ReturnType<typeof createReader>;
-async function pointFields(get: Read, boardId: number) {
+export async function pointFields(get: Read, boardId: number) {
   const config = await get(`/rest/agile/1.0/board/${boardId}/configuration`).catch(() => undefined);
   const configured = boardPointsField(config);
   if (configured) return [configured];

@@ -1,3 +1,4 @@
+import { editableComment } from './comment-edit';
 import { assertRestConnection } from '../shared/connection-mode';
 import { rejectedResponse } from './operation-errors';
 import { authorization } from './credentials';
@@ -34,7 +35,9 @@ const rawComment = z.object({
 });
 export function normalizeComment(value: unknown): JiraComment {
   const c = rawComment.parse(value);
+  const edit = editableComment(value);
   return commentSchema.parse({
+    ...(edit ? { edit } : {}),
     id: c.id,
     parentId: c.parentId ?? null,
     author: c.author?.displayName ?? 'Former user',

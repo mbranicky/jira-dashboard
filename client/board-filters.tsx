@@ -159,6 +159,7 @@ export function BoardFilterBar({
   disabled,
   renderToolbar,
   resetKey,
+  backlog,
   ...layoutProps
 }: LayoutProps & {
   theme: SettingsTheme;
@@ -170,6 +171,7 @@ export function BoardFilterBar({
   onSave: (views: SavedView[]) => Promise<boolean>;
   disabled: boolean;
   resetKey?: string;
+  backlog?: { mine: boolean; onMine: (mine: boolean) => void };
   renderToolbar: (actions: ReactNode, viewsAction: ReactNode) => ReactNode;
 }) {
   const compact = useWindowDimensions().width < 760;
@@ -193,7 +195,7 @@ export function BoardFilterBar({
     setError('');
   }, [resetKey]);
   const count = filterFields.reduce((n, f) => n + (filters[f]?.length ?? 0), 0);
-  const activeCount = count + Number(!!search.trim());
+  const activeCount = count + Number(!!search.trim()) + Number(!!backlog?.mine);
   function storeView(previous?: SavedView) {
     const id = previous?.id ?? operationId();
     const view = { id, name: previous?.name ?? name.trim(), filters, search };
@@ -251,7 +253,9 @@ export function BoardFilterBar({
         )}
       >
         <Text style={{ color: c.foregroundMuted, fontSize: 12 }}>
-          Filter this board. Changes apply immediately.
+          {backlog
+            ? 'Filter the full backlog. Choices come from loaded issues.'
+            : 'Filter this board. Changes apply immediately.'}
         </Text>
         <ScrollView
           horizontal
@@ -261,37 +265,67 @@ export function BoardFilterBar({
           contentContainerStyle={{
             flexDirection: 'row',
             flexGrow: 1,
-            justifyContent: 'flex-end',
+            justifyContent: backlog ? 'flex-start' : 'flex-end',
             alignItems: 'center',
             gap: 8,
             paddingBottom: 4,
           }}
         >
-          {filterFields.map((field) => (
-            <FilterMenu
-              key={field}
-              theme={theme}
-              label={labels[field]}
-              options={filterOptions(issues, field, filters[field] ?? [])}
-              selected={filters[field] ?? []}
-              onChange={(values) => onChange({ ...filters, [field]: values }, search)}
-            />
-          ))}
+          {backlog ? (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: backlog.mine }}
+              accessibilityLabel="Assigned to me"
+              onPress={() => backlog.onMine(!backlog.mine)}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: compact ? 44 : 34,
+                paddingHorizontal: 8,
+                borderRadius: radii.control,
+                borderWidth: 1,
+                borderColor: backlog.mine ? c.accent : c.border,
+              }}
+            >
+              <Icon
+                name={backlog.mine ? 'SquareCheck' : 'Square'}
+                size={15}
+                color={backlog.mine ? c.accent : c.foregroundMuted}
+              />
+              <Text style={{ color: c.foreground, fontSize: 13 }}>Assigned to me</Text>
+            </Pressable>
+          ) : null}
+          {filterFields
+            .filter((field) => !backlog || field !== 'activity')
+            .map((field) => (
+              <FilterMenu
+                key={field}
+                theme={theme}
+                label={labels[field]}
+                options={filterOptions(issues, field, filters[field] ?? [])}
+                selected={filters[field] ?? []}
+                onChange={(values) => onChange({ ...filters, [field]: values }, search)}
+              />
+            ))}
         </ScrollView>
         <View
           testID="filter-actions"
           style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}
         >
-          {count || search ? (
+          {activeCount ? (
             <Action
               dense
               theme={theme}
               label="Clear filters"
               icon="X"
-              onPress={() => onChange(emptyFilters(), '')}
+              onPress={() => {
+                backlog?.onMine(false);
+                onChange(emptyFilters(), '');
+              }}
             />
           ) : null}
-          {open || count || search ? (
+          {!backlog && (open || count || search) ? (
             <Action
               dense
               theme={theme}
@@ -541,7 +575,7 @@ export function BoardFilterBar({
   return (
     <View testID="board-filters" style={{ gap: 8 }}>
       {renderToolbar(actions, viewsAction)}
-      {count ? (
+      {count && !backlog ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {filterFields.flatMap((field) =>
             (filters[field] ?? []).map((value) => (

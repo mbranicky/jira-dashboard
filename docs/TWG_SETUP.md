@@ -6,6 +6,8 @@ and issue reads, comments, attachment viewing/downloads and local Start work.
 Jira changes are disabled by default. Enable **Allow Jira changes**
 in Settings to use workflow moves, comment posting/replies and attachment uploads.
 
+**Backlog** uses the board’s `twg jira board backlog query` with the selected site and profile. The connection test reads one item. The list uses offset paging in groups of 20 and applies search and filters across the board backlog. Viewing it needs no write consent. The review for **Move to sprint** checks the source again before submission and verifies the target even when someone else owns the issue.
+
 ## Set up on the Paseo host
 
 1. Install TWG on the machine running the Paseo daemon, following the
@@ -103,5 +105,9 @@ Sprint and issue reads validate all pages. With no available sprint, sprint issu
 access is marked skipped; independent search still runs with a one-issue limit.
 Failures identify the step and retain completed checks in the same status table
 used by REST. No API token file is read and no Jira write is performed. Leaving
-Settings cancels an outstanding check. A successful test does not establish write
-permissions for comments, attachments or transitions.
+Settings cancels an outstanding check. The **Diagnostic report** inspects local
+command help for transitions, comments, uploads, related issues, subtasks, issue
+links, comment edits, sprint and backlog moves, web links and watching. A
+verified command only confirms CLI support. Jira still checks permissions when
+you submit a change. If the CLI cannot describe a command, its support may be
+unverified.

@@ -59,6 +59,27 @@ For an existing npm installation, run `paseo plugin update paseo-jira-sprint-wor
 
 **Play does not change Jira status.** Dragging between columns requests a Jira transition. Changes made directly in Jira never launch an agent.
 
+## Backlog
+
+Choose **Backlog** under **Follow active sprint** in the sprint picker. The list defaults to Jira rank and includes teammates’ and unassigned issues on this board. Use the arrows to page through results. Search by summary or issue key across the backlog, or choose **Filters → Assigned to me**. Your sprint filters stay separate.
+
+Use **Sort backlog** to order all matching issues by priority (highest first), issue key, assignee or most recent Jira update. Changing the order returns to the first page and keeps your filters. The choice is saved on this device for the board, separately from your sprint layout. **Jira order** restores the original ranking. Sorting leaves Jira rank unchanged.
+
+Select a row to inspect the issue. **Move to sprint** opens a review of the target sprint. Moving an issue leaves the assignee and status unchanged, so a teammate’s issue stays off your personal sprint board. Select a sprint or **Follow active sprint** to return.
+
+## Issue actions in the upcoming release
+
+Open an issue on the board and choose **Issue actions** (•••) beside the pin.
+
+- **Create related issue** or **Create subtask** starts with the current project. Choose a Jira issue type, fill in the required fields and review the relationship or parent. Open the returned key in the plugin. If the link failed, use **Link issue** with that key to avoid creating a second issue.
+- **Link issue** searches by key or summary. Check the direction in the preview. For example, “DEMO-123 blocks DEMO-141” means DEMO-141 depends on DEMO-123.
+- **Move to sprint or backlog** changes sprint membership. The workflow status and workspace stay the same.
+- **Watch status** manages notifications for the connected Jira account. Pinning remains a personal shortcut in Paseo.
+
+Use **Web links** in details to add a named HTTPS reference. In **Comments**, choose **Edit comment** on your own plain-text comments to preview and save a correction. For rich content or an audience that cannot be preserved, edit in Jira.
+
+In **Jira connection**, select **Test connection → Diagnostic report** to check Jira permissions or tool support without writing to Jira. For REST, [compare the eleven additional token scopes](docs/JIRA_SETUP.md#upgrading-from-210) with your current scopes. For MCP and TWG, enable Jira changes in Settings first. If **Jira operations** shows an unknown outcome, check Jira before allowing another attempt.
+
 ## A closer look
 
 The details panel sits beside the columns, below the full-width search and dashboard controls. It remembers its width and collapsed state during the client session. If a refresh removes the selected issue, it shows “Nothing selected” until you choose another card.
@@ -121,7 +142,7 @@ Existing `jira-dashboard` installations should follow the [ID change instruction
 2. Enter your Jira board URL and choose a connection:
    - **Teamwork Graph CLI:** sign in with OAuth on the Paseo host using a named profile. Follow the [Teamwork Graph setup guide](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/TWG_SETUP.md); no API token file is needed. Enable **Allow Jira changes** for moves, comments and uploads.
    - **Atlassian MCP:** complete host-browser sign-in in Settings. For writes, enable **Allow Jira changes through MCP**, reconnect for additional consent, and save. See the [MCP setup guide](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/MCP_SETUP.md) and its current workflow/upload limitations.
-   - **REST API:** provide the absolute path to a private `jira.env` file. Follow the [token and scope guide](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/JIRA_SETUP.md).
+   - **REST API:** provide the absolute path to a private `jira.env` file. Follow the [token and scope guide](docs/JIRA_SETUP.md).
 3. Select **Test connection** to check authentication, board, sprints and issue access, then **Save connection**. Settings stay open; use **Back to board** when ready.
 4. Map each Jira project key to an existing Paseo project, choose the agent settings, and optionally name an entry skill.
 5. Open an issue to inspect its details, or use Play to start work.
@@ -138,7 +159,7 @@ MCP stores its OAuth grant in the host OS credential store; consent and write up
 
 One Jira Cloud site is supported per host. Replies are new top-level Jira comments linked to the original; the dashboard renders recognized linked replies nested under their source comment. Attachment transfers are limited to 25 MiB and Jira's upload limit; native mobile clients have file-picker limitations. Comment drafts persist in device-local app/browser storage on desktop and web. Native clients or unavailable storage use an explicitly labelled session-only fallback. Drafts are scoped to the host, Jira site, verified account and issue.
 
-See [known limitations](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/KNOWN_LIMITATIONS.md) and [connection troubleshooting](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/JIRA_SETUP.md#troubleshooting-and-verification). The [authentication policy review](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/ATLASSIAN_AUTH_POLICY.md) records why public-distribution clearance for the local-token approach is not yet established and what clarification is needed.
+See [known limitations](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/KNOWN_LIMITATIONS.md) and [connection troubleshooting](docs/JIRA_SETUP.md#troubleshooting-and-verification). The [authentication policy review](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/ATLASSIAN_AUTH_POLICY.md) records why public-distribution clearance for the local-token approach is not yet established and what clarification is needed.
 
 See the [credential security audit](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/CREDENTIAL_SECURITY.md) for host-side handling and its limits.
 
@@ -149,7 +170,7 @@ See the [credential security audit](https://github.com/mbranicky/jira-dashboard/
 | [Getting started](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/GETTING_STARTED.md)                                                                                                                      | Installation, Jira connection, project mappings and first workspace                               |
 | [Atlassian MCP OAuth](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/MCP_SETUP.md)                                                                                                                        | Host sign-in, write consent, connection checks and compatibility limits                           |
 | [Teamwork Graph OAuth](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/TWG_SETUP.md)                                                                                                                       | CLI installation, OAuth profiles, read diagnostics, opt-in writes and limitations                 |
-| [Jira setup and scopes](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/JIRA_SETUP.md)                                                                                                                     | Complete token scopes, permissions, credentials and troubleshooting                               |
+| [Jira setup and scopes](docs/JIRA_SETUP.md)                                                                                                                                                                             | Complete token scopes, permissions, credentials and troubleshooting                               |
 | [Connectivity options](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/JIRA_CONNECTIVITY_OPTIONS.md)                                                                                                       | REST, MCP and CLI authentication alternatives and evaluation plan                                 |
 | [Known limitations](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/KNOWN_LIMITATIONS.md)                                                                                                                  | Supported clients and current boundaries                                                          |
 | [Jira operation feedback](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/DEV-35_OPERATIONS.md)                                                                                                            | Next-minor development: shared status, cancel-unsent and uncertain-delivery recovery (unreleased) |

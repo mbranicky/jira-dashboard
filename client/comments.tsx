@@ -1,3 +1,4 @@
+import { EditComment } from './comment-edit';
 import { IconAction } from './icon-action';
 import { useOperations } from './operations';
 import { unresolvedOperation } from '../shared/operations';
@@ -108,6 +109,7 @@ export function IssueComments({
       <Comments
         key={`${scope ?? hostId}/${issueKey}/${connectionRevision}/${readOnly || !scope || !!identity.error}`}
         draftScope={scope}
+        identity={identity.data}
         readOnly={readOnly || !scope || !!identity.error}
         connectionRevision={connectionRevision}
         issueKey={issueKey}
@@ -124,6 +126,7 @@ function Comments({
   readOnly,
   connectionRevision,
   draftScope,
+  identity,
 }: {
   issueKey: string;
   hostId: string;
@@ -131,6 +134,7 @@ function Comments({
   readOnly: boolean;
   connectionRevision: string;
   draftScope?: string;
+  identity?: { site: string; accountId: string };
 }) {
   const operations = useOperations();
   const blocked = operations.feed.receipts.some(
@@ -577,7 +581,9 @@ function Comments({
               }
             />
             {!readOnly ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View
+                style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4 }}
+              >
                 <Action
                   theme={theme}
                   flushLeft
@@ -587,6 +593,18 @@ function Comments({
                   onPress={() => begin(comment)}
                   disabled={!!draft}
                 />
+                {identity ? (
+                  <EditComment
+                    ctx={{ theme, revision: connectionRevision, issueKey, hostId }}
+                    identity={identity}
+                    comment={comment}
+                    disabled={!!draft}
+                    refresh={() => {
+                      setNotice('Comment updated.');
+                      void query.refetch();
+                    }}
+                  />
+                ) : null}
               </View>
             ) : null}
             {draft?.parent?.id === comment.id ? editor : null}

@@ -32,7 +32,7 @@ type Request = Pick<
   OperationReceipt,
   'id' | 'batchId' | 'issueKey' | 'kind' | 'sourceStatusId' | 'targetStatusId'
 > & { fieldTarget?: Stored['fieldTarget'] };
-type Result = { resultId?: string; warning?: boolean };
+type Result = { resultId?: string; warning?: boolean; linkUnverified?: boolean };
 type Task = {
   scope: OperationScope;
   request: Request;
@@ -188,6 +188,7 @@ export function createOperations(storage: ReceiptStorage, now = Date.now) {
             r.state = 'confirmed';
             r.updatedAt = now();
             r.resultId = result.resultId;
+            if (result.linkUnverified) r.code = 'link-unverified';
             if (result.warning) r.code = 'work-not-started';
           });
         } catch (error) {

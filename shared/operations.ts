@@ -9,7 +9,19 @@ export const operationState = z.enum([
   'unknown',
   'cancelled',
 ]);
-export const operationKind = z.enum(['move', 'comment', 'attachment', 'fields', 'worklog']);
+export const operationKind = z.enum([
+  'move',
+  'comment',
+  'attachment',
+  'fields',
+  'worklog',
+  'create',
+  'link',
+  'planning',
+  'reference',
+  'watch',
+  'editComment',
+]);
 export const operationScope = z.object({
   site: z.string().url(),
   accountId: z.string().min(1),
@@ -37,6 +49,7 @@ export const operationReceipt = z.object({
       'restarted',
       'storage',
       'work-not-started',
+      'link-unverified',
     ])
     .optional(),
   resultId: z.string().optional(),
@@ -119,8 +132,12 @@ export function operationLabel(r: OperationReceipt) {
   }[r.state];
 }
 export function operationMessage(r: OperationReceipt) {
+  if (r.code === 'link-unverified')
+    return 'Created ' + r.resultId + '. Check the relationship in Jira before adding a link.';
   if (r.code === 'work-not-started')
     return 'Jira status changed, but work could not start. Check the workspace before using Start work.';
+  if (r.state === 'unknown' && r.kind === 'create')
+    return 'Check Jira for a newly created issue before trying again.';
   if (r.state === 'unknown' && r.fieldMatch !== undefined)
     return r.fieldMatch
       ? 'Reviewed value observed in Jira. The request outcome is still unknown.'

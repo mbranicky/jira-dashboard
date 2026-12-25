@@ -17,7 +17,12 @@ import { type } from './design';
 import { openExternal } from './web';
 
 type Detail = NonNullable<z.output<typeof readWorkspaceIssue.output>>;
-type Props = { source: string; value?: Relationships; theme: SettingsTheme };
+type Props = {
+  trigger?: (inspect: (key: string) => void) => ReactNode;
+  source: string;
+  value?: Relationships;
+  theme: SettingsTheme;
+};
 
 export function ReadOnlyIssue({
   detail,
@@ -64,7 +69,13 @@ export function IssueRelationships(props: Props) {
 }
 
 // Leave the source panel and its editors mounted. A single modal owns the entire trail.
-function RelatedInspector({ source, value, theme, revision }: Props & { revision?: string }) {
+function RelatedInspector({
+  trigger,
+  source,
+  value,
+  theme,
+  revision,
+}: Props & { revision?: string }) {
   const [trail, setTrail] = useState<string[]>([]);
   const { width, height } = useWindowDimensions();
   const compact = width < 760;
@@ -82,7 +93,11 @@ function RelatedInspector({ source, value, theme, revision }: Props & { revision
   const back = () => setTrail((path) => path.slice(0, -1));
   return (
     <>
-      <RelationshipList value={value} theme={theme} onInspect={inspect} />
+      {trigger ? (
+        trigger(inspect)
+      ) : (
+        <RelationshipList value={value} theme={theme} onInspect={inspect} />
+      )}
       {current ? (
         <Modal visible transparent animationType="none" onRequestClose={back}>
           <FocusScope theme={theme}>

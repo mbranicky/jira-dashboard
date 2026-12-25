@@ -13,6 +13,10 @@ export const MCP_CONTENT_TOOLS = [
   'downloadJiraIssueAttachment',
   'listJiraIssueTransitions',
   'listJiraStatuses',
+  'listJiraProjectIssueTypesMetadata',
+  'getJiraIssueTypeMetaWithFields',
+  'listJiraIssueLinkTypes',
+  'listJiraIssueRemoteIssueLinks',
   'listJiraIssueAssignableUsers',
 ] as const;
 export type McpContentTool = (typeof MCP_CONTENT_TOOLS)[number];
@@ -46,6 +50,10 @@ export const MCP_WRITE_TOOLS = [
   'addOrEditJiraIssueComment',
   'uploadAttachmentToJiraIssue',
   'editJiraIssue',
+  'createJiraIssue',
+  'createJiraIssueLink',
+  'createJiraIssueRemoteIssueLink',
+  'watchJiraIssue',
   'addOrEditJiraIssueWorklog',
 ] as const;
 export type McpWriteTool = (typeof MCP_WRITE_TOOLS)[number];

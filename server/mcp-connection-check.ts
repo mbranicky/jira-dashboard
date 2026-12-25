@@ -1,3 +1,4 @@
+import { mcpPage, checkBacklog } from './backlog';
 import { z } from 'zod';
 import type { connectionCheckResult } from '../shared/connection-check';
 import { parseBoardUrl } from './jira';
@@ -5,7 +6,14 @@ import { createMcpDashboard, type McpBoardReader } from './mcp-dashboard';
 import type { McpIssueReader } from './mcp-issue';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import type { McpBinding } from './mcp-binding';
-import { MCP_BOARD_TOOLS, boardTool, writeTool, type McpWriteTool } from './mcp-tools';
+import { mcpInput, type McpCall } from './mcp-action-inputs';
+import {
+  MCP_BOARD_TOOLS,
+  boardTool,
+  writeTool,
+  type McpWriteTool,
+  type McpContentTool,
+} from './mcp-tools';
 interface CheckReader extends McpBoardReader, McpIssueReader {
   checkReadAccess(): Promise<McpBinding>;
   listTools(): Promise<Tool[]>;
@@ -125,27 +133,10 @@ export async function checkMcpConnection(
       after.siteUrl !== site
     )
       throw Error();
-    const supports = (name: McpWriteTool, args: Record<string, string>) => {
-      try {
-        writeTool(tools, name, { cloudId: binding.cloudId, issueIdOrKey: 'CHECK-1', ...args });
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    const contracts = {
-      move: supports('transitionJiraIssue', { transitionId: '1' }),
-      comment: supports('addOrEditJiraIssueComment', {
-        commentBody: 'check',
-        contentFormat: 'markdown',
-        responseContentFormat: 'html',
-      }),
-      upload:
-        supports('uploadAttachmentToJiraIssue', { filePath: 'attachment' }) &&
-        supports('uploadAttachmentToJiraIssue', { fileId: '1' }),
-    };
+    const contracts = mcpActionContracts(tools, binding.cloudId);
     report('passed', 'Independent issue search is available.');
-    return { ok: true, steps, contracts };
+    const backlog = await checkBacklog(() => mcpPage(reader, site, board.boardId));
+    return { ok: true, steps, contracts, backlog };
   } catch {
     steps.push({
       label,
@@ -154,4 +145,68 @@ export async function checkMcpConnection(
     });
     return { ok: false, steps };
   }
+}
+
+// Validate only catalogue schemas. Never call a write tool during Test connection.
+export function mcpActionContracts(tools: Tool[], cloudId: string) {
+  const valid = (check: () => unknown) => {
+    try {
+      check();
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const write = ([name, ...variants]: McpCall<McpWriteTool>) =>
+    variants.some((args) => valid(() => writeTool(tools, name, { cloudId, ...args })));
+  const read = ([name, ...variants]: McpCall<McpContentTool>) =>
+    variants.some((args) => valid(() => boardTool(tools, name, { cloudId, ...args })));
+  const issueIdOrKey = 'CHECK-1',
+    projectKey = 'CHECK';
+  const base = { issueIdOrKey };
+  const comment = { ...base, commentBody: 'check', contentFormat: 'markdown' };
+  const create = { projectKey, issueTypeName: 'Task', summary: 'Check' };
+  const metadata =
+    read(mcpInput.types(projectKey)) &&
+    read(mcpInput.fields(projectKey, '1')) &&
+    read(mcpInput.issue(issueIdOrKey, ['summary']));
+  const link =
+    read(['listJiraIssueLinkTypes', {}]) &&
+    read(mcpInput.issue(issueIdOrKey, ['issuelinks'])) &&
+    read(mcpInput.issue(issueIdOrKey, ['summary'])) &&
+    write(mcpInput.link('Blocks', issueIdOrKey, 'CHECK-2'));
+  return {
+    move: write(['transitionJiraIssue', { ...base, transitionId: '1' }]),
+    comment: write(['addOrEditJiraIssueComment', { ...comment, responseContentFormat: 'html' }]),
+    upload:
+      write(['uploadAttachmentToJiraIssue', { ...base, filePath: 'attachment' }]) &&
+      write(['uploadAttachmentToJiraIssue', { ...base, fileId: '1' }]),
+    create: metadata && link && write(mcpInput.create(create)),
+    subtask:
+      metadata &&
+      read(mcpInput.issue(issueIdOrKey, ['issuetype'])) &&
+      write(mcpInput.create({ ...create, issueTypeName: 'Subtask', parent: issueIdOrKey })),
+    link,
+    editComment:
+      read([
+        'listJiraIssueComments',
+        {
+          ...base,
+          startAt: 0,
+          maxResults: 20,
+          orderBy: '-created',
+          view: 'full',
+          responseContentFormat: 'html',
+        },
+      ]) && write(mcpInput.edit({ ...comment, commentId: '1' })),
+    planning:
+      write(mcpInput.planning(issueIdOrKey, 1)) && write(mcpInput.planning(issueIdOrKey, null)),
+    reference:
+      read(['listJiraIssueRemoteIssueLinks', base]) &&
+      write(mcpInput.reference(issueIdOrKey, { url: 'https://example.com/', title: 'Check' })),
+    watch:
+      read(mcpInput.issue(issueIdOrKey, ['watches'])) &&
+      write(mcpInput.watch(issueIdOrKey, true)) &&
+      write(mcpInput.watch(issueIdOrKey, false)),
+  };
 }

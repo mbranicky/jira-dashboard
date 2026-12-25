@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { Icon } from '@getpaseo/plugin/client/ui';
 import { organizationSchema, type Organization } from '../shared/board-organization';
+import type { BacklogSort } from '../shared/backlog';
 import { createDeviceStore } from '../shared/display-preferences';
 import { localDraftStorage } from './web';
 import { OverlayMenu } from './overlay-menu';
@@ -32,20 +33,20 @@ export function useOrganization(host: string, board: string, user?: string) {
   };
 }
 
-export function OrganizationMenu({
-  theme,
-  model,
-  targets,
-  compact,
-}: {
-  theme: SettingsTheme;
-  model: ReturnType<typeof useOrganization>;
-  targets: { empty: string[]; finished: string[] };
-  compact: boolean;
-}) {
+const commonSortOptions = [
+  ['jira', 'Jira order', 'List'],
+  ['priority', 'Priority', 'ChevronsUp'],
+  ['key', 'Issue key', 'Hash'],
+] as const;
+const backlogSortOptions = [
+  ...commonSortOptions,
+  ['assignee', 'Assignee', 'User'],
+  ['updated', 'Recently updated', 'Clock'],
+] as const;
+
+function useMenuRows(theme: SettingsTheme, compact: boolean) {
   const [open, setOpen] = useState(false);
   const c = theme.colors;
-  const { sort, collapsed, update } = model;
   function row(
     label: string,
     icon: string,
@@ -82,6 +83,65 @@ export function OrganizationMenu({
       </Pressable>
     );
   }
+  return { open, setOpen, row };
+}
+
+export function BacklogSortMenu({
+  theme,
+  compact,
+  sort,
+  onSort,
+}: {
+  theme: SettingsTheme;
+  compact: boolean;
+  sort: BacklogSort;
+  onSort: (value: BacklogSort) => void;
+}) {
+  const { open, setOpen, row } = useMenuRows(theme, compact);
+  const title = 'Sort backlog';
+  return (
+    <OverlayMenu
+      title={title}
+      theme={theme}
+      open={open}
+      onOpenChange={setOpen}
+      align="end"
+      preferredWidth={236}
+      maxHeight="viewport"
+      trigger={(toggle) => (
+        <IconAction
+          theme={theme}
+          dense
+          label={title}
+          icon="ArrowDownWideNarrow"
+          expanded={open}
+          onPress={toggle}
+        />
+      )}
+    >
+      <View>
+        {backlogSortOptions.map(([id, label, icon]) =>
+          row(label, icon, () => onSort(id), sort === id),
+        )}
+      </View>
+    </OverlayMenu>
+  );
+}
+
+export function OrganizationMenu({
+  theme,
+  model,
+  targets,
+  compact,
+}: {
+  theme: SettingsTheme;
+  model: ReturnType<typeof useOrganization>;
+  targets: { empty: string[]; finished: string[] };
+  compact: boolean;
+}) {
+  const { open, setOpen, row } = useMenuRows(theme, compact);
+  const c = theme.colors;
+  const { sort, collapsed, update } = model;
   const collapse = (label: string, icon: string, keys: string[]) =>
     row(
       label,
@@ -118,12 +178,7 @@ export function OrganizationMenu({
           Sort within columns
         </Text>
         {(
-          [
-            ['jira', 'Jira order', 'List'],
-            ['priority', 'Priority', 'ChevronsUp'],
-            ['key', 'Issue key', 'Hash'],
-            ['activity', 'Recent workspace activity', 'Activity'],
-          ] as const
+          [...commonSortOptions, ['activity', 'Recent workspace activity', 'Activity']] as const
         ).map(([id, label, icon]) => row(label, icon, () => update({ sort: id }), sort === id))}
         <Text
           style={{

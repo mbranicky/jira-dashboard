@@ -10,7 +10,9 @@ MCP is an optional connection for Jira Sprint Workspace. It supports board and i
 4. Check the displayed account/site. Select **Test connection** for the read-only step report, then **Save connection** and **Back to board**.
 5. If Jira changes are wanted, enable **Allow Jira changes through MCP**, choose **Reconnect MCP**, complete the additional host-browser consent and save. The switch alone does not grant write access.
 
-Test connection checks unsaved values without saving or writing Jira. It verifies authentication, tool compatibility, board, sprint, assigned issues and independent issue search. It does not verify comment, upload or transition permissions. A different draft site cannot replace an active connection during this test.
+Test connection checks unsaved values without saving or writing Jira. It verifies authentication, tool compatibility, board, sprint, assigned issues and independent issue search. The **Diagnostic report** checks the advertised tool schemas for transitions, comments, uploads, related issues, subtasks, issue links, comment edits, sprint and backlog moves, web links and watching. These checks use sample arguments locally. Tool support and write consent cannot confirm permissions for a particular issue. A different draft site cannot replace an active connection during this test.
+
+**Backlog** requires `getJiraBoardIssueData` with the `backlog` dataset. The connection test reads one item without requesting write consent. If that dataset is unavailable, the plugin keeps the personal sprint view and reports the missing capability. It never substitutes a broader site search.
 
 ## Credentials and recovery
 

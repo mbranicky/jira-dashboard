@@ -24,9 +24,11 @@ Paseo identifies installations by plugin ID. If your checkout was registered as 
 
 1. Choose a connection: [Atlassian MCP OAuth](MCP_SETUP.md), [Teamwork Graph CLI OAuth](TWG_SETUP.md), or [REST with a scoped Jira token](JIRA_SETUP.md). All use the Jira account configured on the Paseo host. No password or hosted authentication service is needed.
 2. Enter your board URL in Settings. For MCP, select **Atlassian MCP** and complete host-browser sign-in. For Teamwork Graph, select **Teamwork Graph CLI** and set the executable and signed-in profile. For REST, provide the absolute path to the private `jira.env` file (owner-only permissions on Unix).
-3. Choose a refresh interval of at least 30 seconds. **Test connection** checks the entered values without saving: authentication, board configuration, sprints, assigned sprint issues and independent issue search. It bypasses metadata caches and does not perform writes or test write permissions.
+3. Choose a refresh interval of at least 30 seconds. **Test connection** checks the entered values without saving: authentication, board configuration, sprints, assigned sprint issues and independent issue search. It bypasses metadata caches. Open **Diagnostic report** to check REST permissions on a sample issue or inspect MCP and TWG tool support. The test never writes to Jira. See the [REST token checklist](JIRA_SETUP.md#complete-token-scope-checklist).
 4. Fix any failed step, then **Save connection**. Settings stay open. For Teamwork Graph, enable **Allow Jira changes** and save to use comments, uploads and workflow moves. MCP additionally requires **Allow Jira changes through MCP** and explicit reconnection for write consent; check its current compatibility limits in the setup guide.
 5. Use **Back to board**. Your sprint selection is remembered per board. Auto selects the active sprint only when exactly one is active; otherwise choose a sprint explicitly.
+
+6. Choose **Backlog** from the sprint picker for all visible backlog issues in Jira rank order. Use **Sort backlog** to change the order across all pages and **Filters** to narrow the results to your own issues. **Test connection** reports backlog access separately. REST needs `read:board-scope:jira-software` in addition to the sprint dashboard scopes.
 
 ## Map a project and start work
 
