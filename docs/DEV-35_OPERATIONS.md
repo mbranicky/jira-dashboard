@@ -1,4 +1,4 @@
-# Jira operation feedback (next minor, unreleased)
+# Jira operation feedback
 
 Moves, comments and attachment uploads share a host-owned queue and status history. Cards and issue details show the same most urgent unresolved operation, or the latest completed result, while unrelated issues remain usable. Start work keeps its existing behavior: Play does not change Jira, and a confirmed move into a configured column can still start work.
 
@@ -33,10 +33,8 @@ Authentication or rate-limit failures pause unsent changes for that connection. 
 - The initiating client shows feedback immediately. Other clients poll the shared receipts every 15 seconds while idle, or every 1.5 seconds while they have unresolved work. Host duplicate protection does not depend on polling speed.
 - Windows host behavior and physical mobile interaction are not newly certified by this change. Existing supported Paseo versions and all three connection methods remain unchanged.
 
-## Reuse by follow-up tickets
+## Shared operations
 
-`shared/operations.ts` defines states, scope, public receipts and RPC contracts. `server/operations.ts` owns locking, persistence order, pause/cancel/review and bounded history. A caller supplies `prepare()` for read-only validation and receives a `submit()` closure; only that closure may write to Jira. A known rejection uses `OperationFailure`; delivery uncertainty stays unknown. Future batch callers can supply `batchId` and use the same queue rather than creating a parallel scheduler.
+`shared/operations.ts` defines states, scope, public receipts and RPC contracts. `server/operations.ts` owns locking, persistence order, pause/cancel/review and bounded history. A caller supplies `prepare()` for read-only validation and receives a `submit()` closure; only that closure may write to Jira. A known rejection uses `OperationFailure`; delivery uncertainty stays unknown. Batch operations use `batchId` to group entries in the same queue.
 
 REST preserves definitive HTTP failures and Retry-After; MCP preserves delivery uncertainty and transport auth/rate-limit pauses; TWG classifies its known no-dispatch/rejection failures. Existing adapter limitations still apply. The generic queue tests use fake transports, and the adapter/UI suites exercise all three methods with synthetic data. No live Jira write is needed for regression verification.
-
-DEV-47 will extract a pure Jira transition service. This foundation deliberately preserves normal Start work on move. Recheck the combined implementation against the eventual reviewed merge of PR #56 before the next minor release.

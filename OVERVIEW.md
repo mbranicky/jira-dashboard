@@ -2,6 +2,8 @@
 
 See your assigned Jira Cloud sprint issues in the board's own columns. Search cards, follow the active sprint or choose an active/future sprint, and turn issues into Paseo workspaces with dedicated agents.
 
+Choose Backlog in the sprint picker to browse all visible issues on the board, including unassigned work. Sort or search across pages and review a move into a sprint. In issue details, create a related issue or subtask, link an existing issue, edit your own supported comments, add a web link or change your Jira watch subscription.
+
 Press `.` for Commands or `/` to filter the board. Collapse columns and save the layout with your view on this device. Search Jira beyond the sprint, follow linked issues and return to your original card. Pin frequent issues and expand Jira history to compare field changes.
 
 Use the Attention inbox to review agent activity, preview field changes and moves across selected issues, and track each result in Jira operations. In issue Worklogs, enter minutes manually or stop a local timer and review the draft before sending it to Jira.
@@ -10,7 +12,9 @@ Configure a Jira Cloud board URL, then save additional boards on the same site. 
 
 Map Jira project keys to existing Paseo projects. Select a provider and isolation mode; optionally override model and agent mode. Play creates or reuses an issue-named workspace and agent without changing Jira status. An existing active workspace gets an Open workspace action. Existing issue branches/worktrees are reused; multiple matches open a choice dialog. New branches use the project's checked-out branch. Project-directory isolation shares files with other work in that project.
 
-Optionally configure an entry skill. The initial prompt is `/<skill> <issue-key>`, for example `/init-issue DEMO-1234`; leaving the skill blank opens an agent without sending a prompt. You supply the skill and its Jira connectivity. The prompt goes to the selected agent provider; subsequent skill/tool activity may send Jira content or repository data to that provider according to your configuration. Uncertain prompt delivery is not automatically retried. Workspaces receive In Progress and, for recognized types, Story or Bug labels.
+Duplicate a destination to reuse its agent settings. If one Jira key maps to several projects, select a preferred destination and confirm it when starting work. Workspace tools can transfer mappings, saved boards or saved views between hosts on the same Jira site. Agent notifications are off by default and stay on the host. Opt in separately for permission requests, failures and completed turns.
+
+Optionally configure an entry skill. The initial prompt is `/<skill> <issue-key>`, for example `/init-issue DEMO-1234`; leaving the skill blank opens an agent without sending a prompt. You supply the skill and its Jira connectivity. The prompt goes to the selected agent provider; subsequent skill/tool activity may send Jira content or repository data to that provider according to your configuration. Uncertain prompt delivery is not automatically retried. New workspaces receive In Progress and, by default, Story, Bug or Test labels for recognized issue types.
 
 Drag issues between dashboard columns to request a Jira workflow transition. Same-column drops do nothing. Jira determines allowed transitions; supported required fields are collected in a dialog, and rejected moves keep the original column. A mapping can start or reuse work after a successful move into its selected column. Moving an issue directly in Jira never launches an agent.
 

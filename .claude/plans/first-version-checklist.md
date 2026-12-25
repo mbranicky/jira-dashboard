@@ -7,6 +7,21 @@ This file is the source of truth for tracking progress.
 
 # Jira Sprint Workspace first-release checklist
 
+## 2.2.0 backlog, issue actions and workspace preferences (2026-12-25)
+
+- [x] Confirm GitHub and npm both report 2.1.0. Compare `v2.1.0` with `1654800` on main. Include [#93](https://github.com/mbranicky/jira-dashboard/pull/93) and [#94](https://github.com/mbranicky/jira-dashboard/pull/94), covering DEV-21, DEV-24, DEV-23, DEV-26, DEV-27, DEV-28, DEV-37, DEV-38, DEV-41 and the sortable backlog.
+- [x] Set package, both shrinkwrap versions and the MCP client handshake to 2.2.0. Retain the Paseo `>=0.21.0 <0.23.0` range and REST, Atlassian MCP and Teamwork Graph CLI connections.
+- [x] Update the README, installation guide, release notes, overview and limitations. Check 126 local and versioned documentation targets against the release source, all 42 dark-theme screenshots and the 44-scope REST checklist.
+- [x] Pass formatting, both typechecks on the minimum SDK, 497 backend tests with three Windows-only skips, the secret audit, 15 release verifier tests and the 252-file package check.
+- [x] Run both typechecks and backend tests with the exact Paseo 0.22.1 SDKs in a separate checkout. All 497 applicable tests passed with the same three Windows-only skips.
+- [x] Pass all 434 Chrome tests on each SDK, 0.21.0 and 0.22.1, with synthetic Jira data. Compare all 42 packaged images with the fresh captures. The package check also rejects stale screenshot tags.
+- [x] Verify all 252 files against the candidate source with the release verifier and compare a byte-identical clean repack. The 4,200,767-byte tarball has SHA-256 `56157ff5500531b944f80a464c27ed6e3a7ae8e255b4fc2342eddf0dad4848e2`. Both the clean manifest build and the extracted archive passed the production audit with zero findings.
+- [x] Install the extracted archive on an isolated Paseo 0.22.4 host. Verify default-off notifications, two-client settings, duplicate rejection, local project remapping, persistence after reload and the first-run board prompt. Use synthetic data with no live Jira writes.
+- [ ] Revisit seven development-only npm audit findings in the Cypress and Paseo SDK dependency trees when compatible fixes are available. No production dependency is affected.
+- [ ] Merge the release PR after green checks. Verify the same tarball against the merged main commit and its CI results.
+- [ ] Tag `v2.2.0` and attach the verified tarball and `SHA256SUMS` to the GitHub release.
+- [ ] Publish through npm trusted publishing. Verify the public download, checksum and installation.
+
 ## 2.1.0 dashboard release (2026-12-20)
 
 - [x] Review changes since 2.0.3 through PR #89. Include DEV-39, DEV-30, DEV-31, DEV-25, DEV-40, DEV-32, DEV-22, DEV-34 and the settings alignment fix.

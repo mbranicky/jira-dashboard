@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.2.0
+
+### Backlog and Jira issues
+
+- Choose **Backlog** in the sprint picker to see everyone’s work, including unassigned issues. Search, filter and sort across pages without changing Jira rank or your sprint layout.
+- Move issues between the backlog, active sprints and future sprints. Review the destination before submitting. Sprint membership changes leave workflow status, assignee and workspace intact.
+- Create related issues and subtasks from issue details. Review the parent or link direction first. If Jira creates an issue but the link fails, use the returned key to finish linking it.
+- Find and link existing issues, add named HTTPS references and watch or unwatch an issue with the connected Jira account.
+- Edit your own supported comments while preserving their audience. Open Jira for edits that would lose formatting or visibility restrictions.
+
+### Workspace preferences
+
+- Duplicate a mapping’s agent settings and mark a preferred project for a Jira key. Play and Start work on move still let you choose another eligible destination. Existing linked workspaces open directly.
+- Transfer project mappings, saved boards or saved views between hosts on the same Jira site. Preview a merge or replacement and resolve missing projects. Exports exclude credentials, notification choices, drafts, pins and device layouts.
+- Opt in to Paseo notifications when a linked agent requests permission, fails or finishes a turn. Each category starts off. Notifications open the agent and omit prompts and issue details.
+
+### Setup and compatibility
+
+- Check backlog access, issue actions and available permissions in the read-only diagnostic report. The [REST upgrade guide](docs/JIRA_SETUP.md#upgrading-from-210) lists 11 additions to the previous 27 scopes. Worklogs add four scopes. Discovering the story points field when the board omits it adds two more.
+- Retain REST, Atlassian MCP and Teamwork Graph CLI on Paseo 0.21.x and 0.22.x. Available actions depend on Jira permissions and the tools exposed by each connection.
+- Update parse5 to 8.1.1 and Hono to 4.13.28. Patch Vite and semver in the development dependencies.
+
 ## 2.1.0
 
 - Keep the last successful board visible during refresh failures. Automatic refresh pauses while hidden, backs off after errors and refreshes affected data after changes.
