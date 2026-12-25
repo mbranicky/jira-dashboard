@@ -1,5 +1,13 @@
 # Testing Jira Sprint Workspace
 
+## Workspace preferences for 2.2.0
+
+Run `node --import tsx --test tests/settings-transfer.test.ts tests/notifications.test.ts tests/multiple-mappings.test.ts` and `npm run test:ui -- --spec cypress/component/workspace-tools.cy.tsx,cypress/component/multiple-mappings.cy.tsx`. See [capture instructions](https://github.com/mbranicky/jira-dashboard/blob/main/assets/README.md) for the visual tour.
+
+On a separate host with fictional projects, duplicate a mapping and verify that a missing or duplicate project prevents saving. Set a preference and check that Start work still offers the alternatives. Cancel before creating anything. Export each section and check the preview on a second host. Try a missing project, duplicate entry, unsupported version and wrong site. Compare Merge and Replace counts before applying. Leave the live host unchanged.
+
+Agent notifications default to off. Simulate a linked permission request, failed turn and completed turn with two clients. Confirm that the notification opens the corresponding agent, excludes issue and prompt text, and does not repeat on refresh or reconnect. Check the Attention inbox with native notifications blocked. The automated tests use a notification stub.
+
 ## Ranked backlog
 
 Run `node --import tsx --test tests/backlog.test.ts tests/issue-actions.test.ts` and `npm run test:ui -- --spec cypress/component/backlog.cy.tsx`. Test with a partial page, an unassigned issue and a teammate’s issue. Verify the default order, independent sprint and backlog filters, paging, keyboard selection and the move preview. From page two, choose **Sort backlog → Priority**. Check that results start on page one and that ordering continues across pages. Verify that search survives a sort change, **Recently updated** shows Jira timestamps, and **Jira order** restores the original ranking without changing sprint layout. Stop at **Cancel** for a read-only check. Confirm a missing scope keeps sprint access available.

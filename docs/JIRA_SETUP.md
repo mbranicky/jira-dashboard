@@ -21,7 +21,11 @@ These API token scopes apply only to REST. For OAuth connections, see [Atlassian
 
 A board URL looks like `https://your-company.atlassian.net/jira/software/c/projects/PROJECT/boards/123`. The plugin supports one Jira Cloud site. The board determines columns and sprints; sprints show only issues assigned to the token owner. **Backlog** shows every backlog issue that account can see on the board, including unassigned work. Workspace issue lookup can read other issues visible to that account. Authorized Paseo clients connected to the host share that account's Jira view.
 
-The dashboard and workspace lookup start with 12 read scopes. Add eight for transitions and seven for comments and attachments. The six issue actions add ten more scopes. Reading the backlog adds one, bringing the combined list to **38 scopes**. [Worklogs](#manual-worklogs) use four more, for **42 scopes** in total. Atlassian [documents a limit of 50 scopes per API token](https://jira.atlassian.com/browse/ID-9094). One Jira token covers the whole plugin with eight scopes to spare. Count any unrelated scopes you choose separately.
+[Start with the complete list](#all-44-scopes-in-alphabetical-order) or grant only the features you use. The dashboard starts with 12 read scopes. Transitions add eight, comments and attachments add seven, the six issue actions add ten and reading the backlog adds one. That gives **38 scopes**. [Worklogs](#manual-worklogs) add four, for **42 scopes**.
+
+**Story points** can require two more reads. When the board configuration identifies its story points field, the plugin uses that field directly. Otherwise it looks up the [Jira field catalog](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issue-fields/#api-rest-api-3-field-get). Add `read:field:jira` and `read:project-category:jira` for that fallback. Without them the board still loads, but the estimate can be missing. If you already have 42 scopes and see the expected estimates, you can keep your token.
+
+**44 scopes** cover every REST endpoint including both optional sets. One Jira token fits within [Atlassian’s documented limit of 50 scopes per token](https://jira.atlassian.com/browse/ID-9094), with six slots left. Project preferences, settings transfer and Paseo notifications use no Jira scopes.
 
 For **Jira history**, include `read:issue.changelog:jira`, `read:issue-meta:jira` and `read:avatar:jira`. Expand the section in issue details to request the first page. A successful board connection alone does not verify history access.
 
@@ -31,9 +35,60 @@ Create a **new API token with scopes**, selecting **Jira** (not Atlassian MCP or
 
 Existing token scopes cannot be edited. To change scopes, create a replacement token with the complete applicable list below, replace `JIRA_API_TOKEN` in your configured `jira.env` file, verify the connection, then revoke the superseded token. Keep `JIRA_EMAIL` set to the token owner's email. Do not paste tokens into chat. Keep the file owner-only (`chmod 600`), owned by the Paseo host user, and use a regular file rather than a symlink. The plugin reads credentials on each request; use Refresh after replacement.
 
+### All 44 scopes in alphabetical order
+
+Choose these for full REST coverage. For a smaller token, see the [38-scope list](#combined-checklist-for-the-dashboard-and-issue-actions-38-scopes) and the optional sets above.
+
+```text
+read:application-role:jira
+read:attachment:jira
+read:audit-log:jira
+read:avatar:jira
+read:board-scope.admin:jira-software
+read:board-scope:jira-software
+read:comment.property:jira
+read:comment:jira
+read:field-configuration:jira
+read:field:jira
+read:group:jira
+read:instance-configuration:jira
+read:issue-details:jira
+read:issue-link-type:jira
+read:issue-meta:jira
+read:issue-security-level:jira
+read:issue-worklog.property:jira
+read:issue-worklog:jira
+read:issue.changelog:jira
+read:issue.remote-link:jira
+read:issue.transition:jira
+read:issue.vote:jira
+read:issue.watcher:jira
+read:issue:jira
+read:jql:jira
+read:permission:jira
+read:project-category:jira
+read:project-role:jira
+read:project:jira
+read:sprint:jira-software
+read:status:jira
+read:user:jira
+write:attachment:jira
+write:board-scope:jira-software
+write:comment.property:jira
+write:comment:jira
+write:issue-link:jira
+write:issue-worklog.property:jira
+write:issue-worklog:jira
+write:issue.property:jira
+write:issue.remote-link:jira
+write:issue.watcher:jira
+write:issue:jira
+write:sprint:jira-software
+```
+
 ### Upgrading from 2.1.0
 
-If you used the previous 27-scope list, keep it and any other scopes you use. Add the missing entries below to the replacement token. If you already granted `read:permission:jira` for diagnostics, keep it once.
+If you used the previous 27-scope list, add these 11 scopes for the new features. Keep the four worklog scopes if needed. The two optional story point scopes above cover an existing fallback. If you already granted `read:permission:jira` for diagnostics, keep it once.
 
 | Action                                                                                                                                                                                                           | Additional granular scopes                                                                         | Jira checks                                                                                                                                                                                          |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -191,6 +246,12 @@ The table below lists the dashboard and issue action endpoints. Scope lists are 
 | GET /rest/api/3/attachment/thumbnail/{id}                           | read:attachment:jira                                                                                                                                                                                      |
 | GET /rest/api/3/attachment/meta                                     | read:instance-configuration:jira                                                                                                                                                                          |
 | POST /rest/api/3/issue/{issueIdOrKey}/attachments                   | read:user:jira, write:attachment:jira, read:attachment:jira, read:avatar:jira                                                                                                                             |
+| GET /rest/api/3/field                                               | read:field:jira, read:avatar:jira, read:project-category:jira, read:project:jira, read:field-configuration:jira                                                                                           |
+| GET /rest/api/3/issue/{key}/editmeta                                | read:issue-meta:jira, read:field-configuration:jira                                                                                                                                                       |
+| PUT /rest/api/3/issue/{key}                                         | write:issue:jira                                                                                                                                                                                          |
+| GET /rest/api/3/user/assignable/search                              | read:issue:jira, read:project:jira, read:user:jira, read:application-role:jira, read:avatar:jira, read:group:jira                                                                                         |
+| GET /rest/api/3/issue/{key}/worklog                                 | read:group:jira, read:issue-worklog:jira, read:issue-worklog.property:jira, read:project-role:jira, read:user:jira, read:avatar:jira                                                                      |
+| POST /rest/api/3/issue/{key}/worklog                                | write:issue-worklog:jira, write:issue-worklog.property:jira, read:avatar:jira, read:group:jira, read:issue-worklog:jira, read:project-role:jira, read:user:jira, read:issue-worklog.property:jira         |
 | GET /rest/api/3/mypermissions                                       | read:permission:jira                                                                                                                                                                                      |
 | GET /rest/api/3/issue/createmeta/{project}/issuetypes and /{typeId} | read:issue-meta:jira, read:avatar:jira, read:field-configuration:jira                                                                                                                                     |
 | POST /rest/api/3/issue                                              | read:issue:jira, write:issue:jira, write:comment:jira, write:comment.property:jira, write:attachment:jira                                                                                                 |

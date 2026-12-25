@@ -151,6 +151,15 @@ test('the eleven additions in Settings and the combined scope guide stay aligned
   assert.equal(new Set(extra).size, 11);
   for (const scope of extra) assert.ok(scopes.includes(scope), scope);
 });
+test('the full token checklist covers every documented endpoint once in alphabetical order', () => {
+  const guide = readFileSync('docs/JIRA_SETUP.md', 'utf8');
+  const list = guide.split('### All 44 scopes')[1].split('### Upgrading')[0];
+  const table = guide.split('### Endpoint coverage')[1].split('### Attachment transfer')[0];
+  const all = list.match(/^(?:read|write):[a-z.:-]+/gm)!;
+  const required = new Set(table.match(/(?:read|write):[a-z.:-]+/g));
+  assert.equal(all.length, 44);
+  assert.deepEqual(all, [...required].sort());
+});
 test('MCP checks complete action schemas without invoking a tool', () => {
   const tool = (name: string, keys: string): Tool => ({
     name,

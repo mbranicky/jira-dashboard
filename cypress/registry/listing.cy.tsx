@@ -241,6 +241,7 @@ describe('Registry previews', () => {
       ...registryMappings,
       {
         ...registryMappings[0],
+        preferred: true,
         name: 'Quality assurance',
         paseoProjectId: 'project-2',
         provider: 'codex',
@@ -251,7 +252,11 @@ describe('Registry previews', () => {
     mount(<Harness preview mappingItems={destinations} />);
     button('Start work DEMO-124').click();
     cy.contains('Choose project · DEMO-124').should('be.visible');
-    cy.get('[role="radio"][aria-label="Choose project Quality assurance"]').realClick();
+    cy.get('[role="radio"][aria-label="Choose project Quality assurance"]').should(
+      'have.attr',
+      'aria-checked',
+      'true',
+    );
     cy.get('[data-cy-root]').screenshot('registry-project-chooser');
     button('Close').click();
     button('Settings').click();

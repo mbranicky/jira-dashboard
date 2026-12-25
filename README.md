@@ -2,7 +2,7 @@
 
 Work on your Jira sprint in Paseo. Start an agent from a ticket, review its finished work, edit or move selected issues, and log your own time from the board.
 
-![Jira Sprint Workspace showing assigned issues in Open, In Progress and Done columns, with Start work and Open workspace actions](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/dashboard.png)
+![Jira Sprint Workspace showing assigned issues in Open, In Progress and Done columns, with Start work and Open workspace actions](assets/dashboard.png)
 
 _Current dark-theme previews, captured from the plugin's real components with fictional issues. Paseo host controls may differ._
 
@@ -14,35 +14,39 @@ paseo plugin install npm:paseo-jira-sprint-workspace@2.1.0
 
 For an existing npm installation, run `paseo plugin update paseo-jira-sprint-workspace --version 2.1.0`. See the [release notes](https://github.com/mbranicky/jira-dashboard/releases) and [version tags](https://github.com/mbranicky/jira-dashboard/tags).
 
+## Preview on main
+
+The next release adds a [ranked backlog](#backlog), [issue actions](#issue-actions-in-the-upcoming-release), [preferred destinations](docs/VISUAL_TOUR.md#one-jira-project-several-repositories), [settings transfer and agent notifications](docs/VISUAL_TOUR.md#workspace-tools). The npm installation above still points to 2.1.0.
+
 ## New in 2.1.0
 
 **Find an issue and keep your place.** Search across Jira, open a linked issue or subtask, then go back to your results. Pin issues you revisit and see your last 20 opened issues when the search box is empty.
 
-![Search Jira showing a pinned issue and two recently opened issues](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/personal.png)
+![Search Jira showing a pinned issue and two recently opened issues](assets/personal.png)
 
 **Review changes.** Expand Jira history to see who changed a field, when, and what the old and new values were. The first page loads when you expand the section.
 
-![Sprint, assignee, status and priority changes in chronological order](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/history.png)
+![Sprint, assignee, status and priority changes in chronological order](assets/history.png)
 
 **Set up a board for each task.** Collapse finished columns, sort by priority and save that layout with a view on this device. If a refresh fails, your cards stay visible with the next retry time.
 
 **Move through the board with the keyboard.** Press `.` for Commands or `/` for the board filter. Use `J` and `K` to browse issues with the details panel open.
 
-[Browse all eight additions in the visual tour](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/VISUAL_TOUR.md#organize-your-board) · [See the command palette](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/commands.png)
+[Browse all eight additions in the visual tour](docs/VISUAL_TOUR.md#organize-your-board) · [See the command palette](assets/commands.png)
 
 ## Review work and log time
 
 **Review work when an agent finishes.** Open the Attention inbox for approvals, failures and finished work. Enable completion review on a mapping to review the issue’s Jira status after the agent finishes. You choose whether to transition it.
 
-![Attention inbox with issues waiting for input and inspection](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/attention-inbox.png)
+![Attention inbox with issues waiting for input and inspection](assets/attention-inbox.png)
 
 **Change several issues together.** Select tickets, choose a field change or destination column, and preview the result for each issue. Resolve ambiguous transitions individually. Jira operations tracks each submission and flags uncertain deliveries for review.
 
-![Bulk action review showing the proposed label on three selected issues](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/bulk-review.png)
+![Bulk action review showing the proposed label on three selected issues](assets/bulk-review.png)
 
 **Log time from issue details.** Enter minutes manually or start a local timer. Pause and resume as needed, then review the intervals, comment and remaining estimate. Only **Log time in Jira** submits the entry.
 
-![Worklogs with a stopped timer, reviewed duration and previous worklog](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/worklog-review.png)
+![Worklogs with a stopped timer, reviewed duration and previous worklog](assets/worklog-review.png)
 
 ## What you can do
 
@@ -63,6 +67,8 @@ For an existing npm installation, run `paseo plugin update paseo-jira-sprint-wor
 
 Choose **Backlog** under **Follow active sprint** in the sprint picker. The list defaults to Jira rank and includes teammates’ and unassigned issues on this board. Use the arrows to page through results. Search by summary or issue key across the backlog, or choose **Filters → Assigned to me**. Your sprint filters stay separate.
 
+![All assignees in the ranked backlog with priority, points and assignee columns](assets/ranked-backlog.png)
+
 Use **Sort backlog** to order all matching issues by priority (highest first), issue key, assignee or most recent Jira update. Changing the order returns to the first page and keeps your filters. The choice is saved on this device for the board, separately from your sprint layout. **Jira order** restores the original ranking. Sorting leaves Jira rank unchanged.
 
 Select a row to inspect the issue. **Move to sprint** opens a review of the target sprint. Moving an issue leaves the assignee and status unchanged, so a teammate’s issue stays off your personal sprint board. Select a sprint or **Follow active sprint** to return.
@@ -76,9 +82,19 @@ Open an issue on the board and choose **Issue actions** (•••) beside the p
 - **Move to sprint or backlog** changes sprint membership. The workflow status and workspace stay the same.
 - **Watch status** manages notifications for the connected Jira account. Pinning remains a personal shortcut in Paseo.
 
+[See the creation form, relationship preview and sprint move](docs/VISUAL_TOUR.md#issue-actions)
+
 Use **Web links** in details to add a named HTTPS reference. In **Comments**, choose **Edit comment** on your own plain-text comments to preview and save a correction. For rich content or an audience that cannot be preserved, edit in Jira.
 
-In **Jira connection**, select **Test connection → Diagnostic report** to check Jira permissions or tool support without writing to Jira. For REST, [compare the eleven additional token scopes](docs/JIRA_SETUP.md#upgrading-from-210) with your current scopes. For MCP and TWG, enable Jira changes in Settings first. If **Jira operations** shows an unknown outcome, check Jira before allowing another attempt.
+In **Jira connection**, select **Test connection → Diagnostic report** to check Jira permissions or tool support without writing to Jira. For REST, [compare the eleven additional token scopes](docs/JIRA_SETUP.md#upgrading-from-210) with your current scopes. The [full alphabetical list](docs/JIRA_SETUP.md#all-44-scopes-in-alphabetical-order) includes worklogs and two optional reads for discovering the story points field. For MCP and TWG, enable Jira changes in Settings first. If **Jira operations** shows an unknown outcome, check Jira before allowing another attempt.
+
+## Workspace preferences in the upcoming release
+
+Under **Project mappings**, expand a destination and choose **Duplicate** to reuse its agent settings. Give the copy a new name and project. For a Jira key with several destinations, turn on **Preferred destination** to preselect one. You can still change it before starting work.
+
+Under **Workspace tools**, turn on notifications for permission requests, failed turns or completed turns independently. All three start off. You can also transfer project mappings, saved boards or saved views between hosts connected to the same Jira site. Review the local projects and choose **Merge** or **Replace** before applying the import.
+
+![Opt-in agent notifications and a mapping import ready to merge](assets/workspace-tools.png)
 
 ## A closer look
 
@@ -106,21 +122,21 @@ Open **Views** and use the pencil to update a view from the current board. **Res
 
 Automatic refresh pauses while the app is hidden. If a refresh fails, the board keeps your last results and shows when it will retry. The wait doubles after each failure up to 15 minutes, or your configured interval if longer. You can refresh manually at any time. A successful refresh restores your usual schedule.
 
-![Jira issue description in the resizable dashboard side panel](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/details.png)
+![Jira issue description in the resizable dashboard side panel](assets/details.png)
 
 Choose the right repository when a Jira project has multiple destinations. Each destination keeps its own agent, entry skill and workspace settings.
 
-![Choose between application and quality-assurance repositories before starting work](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/project-chooser.png)
+![Choose between application and quality-assurance repositories before starting work](assets/project-chooser.png)
 
 Workspace buttons reflect approval, running, review and done states, so you can see which agent needs attention directly on the board.
 
-[See agent activity on the board](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/agent-states.png) · [See grouped project mappings](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/mappings.png)
+[See agent activity on the board](assets/agent-states.png) · [See grouped project mappings](assets/mappings.png)
 
 On narrow screens, details fill the screen with a fixed header and scrollable content. Description, attachments and comments collapse independently.
 
-[Explore the visual tour](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/VISUAL_TOUR.md) for multi-project mappings, destination selection, filters, saved boards, the empty-selection state and appearance controls.
+[Explore the visual tour](docs/VISUAL_TOUR.md) for multi-project mappings, destination selection, filters, saved boards, the empty-selection state and appearance controls.
 
-[View the mobile preview](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/mobile.png) · [View settings](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/settings.png) · [View appearance controls](https://raw.githubusercontent.com/mbranicky/jira-dashboard/v2.1.0/assets/appearance.png)
+[View the mobile preview](assets/mobile.png) · [View settings](assets/settings.png) · [View appearance controls](assets/appearance.png)
 
 ## Get started
 
@@ -136,7 +152,7 @@ npm run typecheck
 paseo plugin install "$PWD"
 ```
 
-Existing `jira-dashboard` installations should follow the [ID change instructions](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/GETTING_STARTED.md#updating-from-the-development-id).
+Existing `jira-dashboard` installations should follow the [ID change instructions](docs/GETTING_STARTED.md#updating-from-the-development-id).
 
 1. Open **Jira Sprint Workspace → Settings**.
 2. Enter your Jira board URL and choose a connection:
@@ -147,7 +163,7 @@ Existing `jira-dashboard` installations should follow the [ID change instruction
 4. Map each Jira project key to an existing Paseo project, choose the agent settings, and optionally name an entry skill.
 5. Open an issue to inspect its details, or use Play to start work.
 
-See the [complete first-time walkthrough](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/GETTING_STARTED.md) for setup screenshots, branch reuse, labels and updates.
+See the [complete first-time walkthrough](docs/GETTING_STARTED.md) for setup screenshots, branch reuse, labels and updates.
 
 ## Credentials and limits
 
@@ -167,14 +183,14 @@ See the [credential security audit](https://github.com/mbranicky/jira-dashboard/
 
 | Guide                                                                                                                                                                                                                   | What it covers                                                                                    |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| [Getting started](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/GETTING_STARTED.md)                                                                                                                      | Installation, Jira connection, project mappings and first workspace                               |
+| [Getting started](docs/GETTING_STARTED.md)                                                                                                                                                                              | Installation, Jira connection, project mappings and first workspace                               |
 | [Atlassian MCP OAuth](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/MCP_SETUP.md)                                                                                                                        | Host sign-in, write consent, connection checks and compatibility limits                           |
 | [Teamwork Graph OAuth](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/TWG_SETUP.md)                                                                                                                       | CLI installation, OAuth profiles, read diagnostics, opt-in writes and limitations                 |
 | [Jira setup and scopes](docs/JIRA_SETUP.md)                                                                                                                                                                             | Complete token scopes, permissions, credentials and troubleshooting                               |
 | [Connectivity options](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/JIRA_CONNECTIVITY_OPTIONS.md)                                                                                                       | REST, MCP and CLI authentication alternatives and evaluation plan                                 |
 | [Known limitations](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/KNOWN_LIMITATIONS.md)                                                                                                                  | Supported clients and current boundaries                                                          |
 | [Jira operation feedback](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/DEV-35_OPERATIONS.md)                                                                                                            | Next-minor development: shared status, cancel-unsent and uncertain-delivery recovery (unreleased) |
-| [Testing](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/TESTING.md)                                                                                                                                      | Unit, integration and browser workflow tests using synthetic data                                 |
+| [Testing](docs/TESTING.md)                                                                                                                                                                                              | Unit, integration and browser workflow tests using synthetic data                                 |
 | [Specification](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/SPECIFICATION.md) · [Design](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/DESIGN.md)                                                 | Behavior and interface decisions                                                                  |
 | [Changelog](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/CHANGELOG.md)                                                                                                                                       | Release history                                                                                   |
 | [Release checklist](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/.claude/plans/first-version-checklist.md) · [Security review](https://github.com/mbranicky/jira-dashboard/blob/v2.1.0/docs/SECRET_AUDIT.md) | Release readiness and audit evidence                                                              |

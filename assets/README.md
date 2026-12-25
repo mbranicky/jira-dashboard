@@ -6,8 +6,14 @@ The secret audit exempts only this reviewed file's exact SHA-256 from its binary
 
 ## Listing screenshots
 
-Dashboard, details, settings and mobile PNGs show real plugin components with fictional DEMO issues, names and example.atlassian.net. Captured in Chrome by the registry and productivity specs using npm run test:ui. These are browser previews: Paseo host controls may differ.
+The [visual tour](../docs/VISUAL_TOUR.md) shows all 42 dark-theme screenshots. Chrome renders real plugin components with fictional DEMO issues, names and sites. The settings harness substitutes a native HTML select for the host connection dropdown. Paseo host controls can differ.
 
-Review new captures visually for clipping and private data before copying them from ignored test-results/ui into assets. Update the exact reviewed SHA-256 digests in scripts/secret-audit.mjs only after that review. Manifest media paths are verified in the distributable package.
+Regenerate the captures from the repository root with this command.
 
-The [2.1.0 visual tour](../docs/VISUAL_TOUR.md) includes all 26 screenshots. Regenerate them with `npm run test:ui -- --spec cypress/registry/listing.cy.tsx,cypress/component/productivity.cy.tsx`. Strip the `registry-` and `testing-` filename prefixes when copying reviewed PNGs. The settings harness substitutes a native HTML select for the host connection dropdown.
+```sh
+npm run test:ui -- --spec cypress/registry/listing.cy.tsx,cypress/component/productivity.cy.tsx,cypress/component/issue-actions.cy.tsx,cypress/component/backlog.cy.tsx,cypress/component/diagnostic-report.cy.tsx,cypress/component/workspace-tools.cy.tsx
+```
+
+Strip the `registry-` and `testing-` filename prefixes for listing and productivity captures. The numbered issue action images correspond to the menu, creation form, creation review, subtask, link, comment, sprint, web links and watch status in the tour. Use the 850px diagnostic report and both workspace tools widths.
+
+Review every new capture visually for clipping and private data before copying it into assets. Only then update its SHA-256 digest in `scripts/secret-audit.mjs`. Include each new screenshot in `package.json` and the tour. Run `npm run check:package` to check the documentation, listing and packed files together.

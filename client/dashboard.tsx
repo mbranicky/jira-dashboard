@@ -37,6 +37,7 @@ import { BoardMoves, DragIssue, DropColumn } from './moves';
 import { settingsSectionStyle, Action, SectionTitle, Feedback } from './settings-ui';
 import { BatchReview, SelectableIssue, batchLimit } from './batch-review';
 import { IssueCard } from './issue-card';
+import { WorkspaceTools } from './workspace-tools';
 import { MappingSettings } from './mappings';
 import { Icon } from '@getpaseo/plugin/client/ui';
 import {
@@ -827,6 +828,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
           theme={theme}
           layout={layout}
         />
+        {!mappingProject && configured ? <WorkspaceTools theme={theme} layout={layout} /> : null}
       </ScrollView>
     );
   const refresh = () => {

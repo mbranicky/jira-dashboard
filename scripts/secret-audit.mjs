@@ -58,42 +58,65 @@ try {
     const text = data.toString('utf8');
     // Exact digests of visually reviewed public media; replacements require review again.
     const reviewedMedia = {
-      'assets/backlog-sort-mobile.png':
-        'fd7cea2ce014dc36cd79f25f1fd9e7145bc586a90302b5c09a1d6f57714402fe',
-      'assets/create-related-issue.png':
-        'cc08757ad630e799df4851e64589abd01013b532079effadc14de9c392591e6a',
-      'assets/views.png': '6fbaa243278337dc740b87711ce95774fcb3879fc57fe66e70bbc9a191bccdd1',
-      'assets/search.png': '896dcd875252226a08075b452a2d5f490bc5ee572523570ca1547da874b476f1',
-      'assets/related.png': '5892de8a9049147b89fa457c4794303313cf1905a48f765482671e853195d7ed',
-      'assets/refresh.png': '7fd05e619f97ef62de61429f8376f24da54007b15b2d70b03aad672e0b1d9acb',
-      'assets/personal.png': '7721e7e91802227228869214156543435d38067c3e0cce2c87f70d23222397cc',
-      'assets/layout.png': 'f2a06f582c227930e4f3c105aee33903e4ed85474f4f09cff0feac4b0b4adf60',
-      'assets/history.png': '8818846dcda40df525efb4c41900dbdd1096a371ea7a8fe0353ff0c4556f18d4',
-      'assets/commands.png': 'b17a1c93327384f728ebd9a4e9a88de7925b6ada10f4bcfc855be1b6b6874994',
-      'assets/move-pending.png': '3210e4ad70ca35e9cd990c799755ae3d46b58d6a3aa7f13cb3fcc8d675bcbb92',
-      'assets/mapping-labels.png':
-        '423e324fa7479459a694fc75b3b284c9f38681f700513d581998835f596bb12e',
-      'assets/project-chooser.png':
-        'fdbecc8654ab4bc8d721435bcd1e138819c3118951d857dc47be03a5816ceeb1',
-      'assets/mappings.png': '1aaeaae4ce7545ba7c1f4244170c8d715b60a5253027bf898202ee53046d80b4',
-      'assets/bulk-review.png': 'bdcdb6fff09cf1064d3874725df3b415afcc3e04c72d8a706163890ac3946220',
+      'assets/agent-states.png': 'be143cf35fd071c65f0dca1fbb5d6dd551ea7f240b3b821fc4fa0263ba359949',
+      'assets/appearance.png': 'abb7e6d5b4c4a937fb1425e5342ba60e431b81f64e795842a5661adf4effe010',
       'assets/attention-inbox.png':
         '9615b184aca70c15c568a47fef0b7a8bb0e7b1bf87e181d2bc697cfebf1f7ef7',
-      'assets/issue-fields.png': '2224721d859b17ecfd5d9ad346fc8508697159991b67122c40dc5c73c6ab9085',
-      'assets/worklog-review.png':
-        '33fc166ec689924cef454a07479b4b5e628e59de446e33459c1a7c4a316d6f49',
-      'assets/icon.png': '2c809a274cf8d89f5587f97f60b3e4f0315bd52ccadae777c9856d066e50e677',
-      'assets/dashboard.png': '68bc994fb67a8cc68ded735bf007b3fbf0af4e92fc5274c89a4e81969f225ae9',
-      'assets/details.png': '8c0b2f2320166ad8f9e1149a7f0e73af9ccd105d80c8769c332e5052829606ec',
-      'assets/settings.png': '8d236a71670bf87a35b079ca530af151149f719a129d1050086040b8ec9c609c',
-      'assets/mobile.png': 'a78510f5e5315356fadc2491d7ca18988fe2df7cf571379705c4b4c9f623e496',
-      'assets/appearance.png': 'abb7e6d5b4c4a937fb1425e5342ba60e431b81f64e795842a5661adf4effe010',
-      'assets/filters.png': '842501f52284fee5a706b658d9745de61627f0e5d75a8bda5e2a97507e03db25',
-      'assets/boards.png': '37504f98248c70621469e577a0fd6c61a7b7ebddaf85c5d2a514ec9206213296',
+      'assets/backlog-details.png':
+        '1e85648c1779920c411c6d7f5fd8c34cf259ca6c507840b51be58830b010a190',
+      'assets/backlog-picker.png':
+        'ce37fd50a02eee54549673ef0423c11cb80797e0261e6b94842ee26af66f5d4b',
+      'assets/backlog-sort-mobile.png':
+        'fd7cea2ce014dc36cd79f25f1fd9e7145bc586a90302b5c09a1d6f57714402fe',
+      'assets/boards.png': 'fe2caf2187e1e1a6bc40a4872d069ba387eed17274715a2a0521d09f428e1336',
+      'assets/bulk-review.png': 'bdcdb6fff09cf1064d3874725df3b415afcc3e04c72d8a706163890ac3946220',
+      'assets/commands.png': 'b17a1c93327384f728ebd9a4e9a88de7925b6ada10f4bcfc855be1b6b6874994',
+      'assets/create-related-issue.png':
+        'cc08757ad630e799df4851e64589abd01013b532079effadc14de9c392591e6a',
+      'assets/create-subtask.png':
+        'fdff08231c4de9d3ccd152a3eb2fc8dbe9306671a53c92a03f75e0da3b86466d',
+      'assets/dashboard.png': '25390eccbc852a01c74f941d3b7cba988016fe6d3bf09add4a849d0e30e7a77e',
+      'assets/details.png': '443753fc0f630d59c29c643422f1b1b9f24dfd3ba55d4f7f514904b36113c14f',
+      'assets/edit-comment.png': '2ec68d2b0a1835ff517a019fa682923ec3907a6b43b19deee99ff4fa9514a940',
       'assets/empty-selection.png':
-        '4fc3c3ffb88f1c82130b6ea8f0ecba92cf1acd805e3b37d466d62ecd4506e629',
-      'assets/transitions.png': '3def9f8d91acdd9e88694a535dc9b38c54fa4182f63cc27d10ece109708fafce',
-      'assets/agent-states.png': 'd9b26bffe352b93d658c8aa6553e32abf3c05e9e68e32cd9d8812ed2acbd78d7',
+        '03605f5e8600ffa53d58bdf581e7e4a3063e4698d5c311160f7017193d85a2ef',
+      'assets/filters.png': 'f5524174dea93a5c96e3ec77a1485040ea5c0845cfad61af057c4c9f45d902ea',
+      'assets/history.png': '8818846dcda40df525efb4c41900dbdd1096a371ea7a8fe0353ff0c4556f18d4',
+      'assets/icon.png': '2c809a274cf8d89f5587f97f60b3e4f0315bd52ccadae777c9856d066e50e677',
+      'assets/issue-actions.png':
+        '262a468e07722ecb43ee0faaaef0b4e8bf02d6828acb5d73b4b98778651f3f5e',
+      'assets/issue-diagnostics.png':
+        '17d21ce75ae80d140b7bd7793944dbcb93520ab1ed0c2b09d2515448a4b2cd0a',
+      'assets/issue-fields.png': '2224721d859b17ecfd5d9ad346fc8508697159991b67122c40dc5c73c6ab9085',
+      'assets/layout.png': '55f24b6b93c7af7e41113cf47e48c9c98dcb1e10482e07bb666b8187aca1c9b8',
+      'assets/link-issue.png': '0ffde0be070f0d920e7bdf1af06623e8a4bb52bafa4726c5a5a259f841b58486',
+      'assets/mapping-labels.png':
+        '292437ebc20970ddd63626c1e28112a3f1fd7ed47ad03db7bd40f4e2856f4dad',
+      'assets/mappings.png': '56fd8f0035812b4bc18213e4761c5fa72d84aa6b6019c4903e7da922f6a137d0',
+      'assets/mobile.png': '4cbdb4b5de04f073d8ab0a7e626dbfaa7512c03d2935a8087756e660542281c9',
+      'assets/move-pending.png': '9c40f6272725e024a9deec80ca334d336efdba05efb899a91545d39af8866bd3',
+      'assets/move-sprint.png': '97d0a6e975f58e7f9063dfab869dc051e3a5df106df0864cb84e5f29cc18582d',
+      'assets/personal.png': '7721e7e91802227228869214156543435d38067c3e0cce2c87f70d23222397cc',
+      'assets/project-chooser.png':
+        '65180e4b58a071249cd3ab05628cdf255c066941582d90ec18f06cebf272de79',
+      'assets/ranked-backlog.png':
+        'a37f48adf1babfbf5bf164b698350a1e95db32a80629ef78ea3b3f3e4073505a',
+      'assets/refresh.png': 'ef4e1217ca348b6387c365ae9f45f443acc0b8d5a1f49be6d00cb415bd53d606',
+      'assets/related.png': '5892de8a9049147b89fa457c4794303313cf1905a48f765482671e853195d7ed',
+      'assets/review-related-issue.png':
+        'bc0a7b95e316e24503e93c136b00bfd9ccec4109c485535ab19085b2c4b60831',
+      'assets/search.png': '896dcd875252226a08075b452a2d5f490bc5ee572523570ca1547da874b476f1',
+      'assets/settings.png': '8d236a71670bf87a35b079ca530af151149f719a129d1050086040b8ec9c609c',
+      'assets/transitions.png': '4384be5044051d1ccb83783234a7c36c723bd952c83ba47e07e4400fc18a477c',
+      'assets/views.png': '6fbaa243278337dc740b87711ce95774fcb3879fc57fe66e70bbc9a191bccdd1',
+      'assets/watch-issue.png': 'b3bc750fc0353e63abe8d06777536da45b49dbdb7261acf6a6db12b876a955b9',
+      'assets/web-links.png': 'bdecb20850d79849cad47846e438ed848e1663f3e03d8561cf138d254d0ae706',
+      'assets/worklog-review.png':
+        'dbfa869a255f2c4ca4ceee24c7895f323edc933079b70703fb3a76f84d38fc5b',
+      'assets/workspace-tools-mobile.png':
+        '222e817726b52a693daec637a7dbfeb5beb70bbacb4a482802baf643eb36d045',
+      'assets/workspace-tools.png':
+        '37faa967f0ff5258674fe222fe2dc436d04f60787d003afceca588a5264c7b95',
     };
     if (reviewedMedia[file] === createHash('sha256').update(data).digest('hex')) continue;
     if (/(?:^|\/)\.local\/|(?:^|\/)jira\.env$|\.(?:png|jpe?g|webp|zip|pdf|tgz)$/i.test(file))

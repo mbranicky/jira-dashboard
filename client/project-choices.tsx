@@ -1,9 +1,10 @@
+import { useEffect, useRef } from 'react';
 import { usePaseo, type PluginScreenProps } from '@getpaseo/plugin/client';
 import { useQuery } from '@tanstack/react-query';
 import { Icon } from '@getpaseo/plugin/client/ui';
 import { Pressable, Text, View } from 'react-native';
 import { radii } from './radii';
-export type ProjectChoice = { projectId: string; name: string };
+export type ProjectChoice = { projectId: string; name: string; preferred?: boolean };
 /** Shared destination presentation for Play and workflow confirmation. */
 export function ProjectChoices({
   choices,
@@ -23,6 +24,32 @@ export function ProjectChoices({
     queryKey: ['mapping-projects'],
     queryFn: () => paseo.projects.list(),
   });
+  const preferred = choices.find(
+    (c) => c.preferred && projects.data?.projects.some((p) => p.projectId === c.projectId),
+  );
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (disabled || projects.isFetching) return;
+    if (
+      value &&
+      (!choices.some((c) => c.projectId === value) ||
+        projects.error ||
+        !projects.data?.projects.some((p) => p.projectId === value))
+    )
+      onChange('');
+    if (!projects.data || projects.error) return;
+    if (!initialized.current && !value && preferred) onChange(preferred.projectId);
+    initialized.current = true;
+  }, [
+    choices,
+    projects.data,
+    projects.error,
+    projects.isFetching,
+    disabled,
+    value,
+    preferred,
+    onChange,
+  ]);
   return (
     <View
       accessibilityRole="radiogroup"
@@ -44,6 +71,7 @@ export function ProjectChoices({
           <Pressable
             key={choice.projectId}
             accessibilityRole="radio"
+            aria-checked={selected}
             accessibilityLabel={`Choose project ${choice.name || project?.projectDisplayName || choice.projectId}`}
             accessibilityState={{ checked: selected, disabled: disabled || !project }}
             disabled={disabled || !project}
@@ -68,6 +96,9 @@ export function ProjectChoices({
               <Text style={{ flex: 1, color: theme.colors.foreground }}>
                 {choice.name || project?.projectDisplayName || 'Project'}
               </Text>
+              {choice === preferred ? (
+                <Text style={{ color: theme.colors.accent, fontSize: 12 }}>Preferred</Text>
+              ) : null}
             </View>
             <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>
               {project

@@ -10,6 +10,7 @@ function scoped<P extends { theme: import('./client/settings-ui').SettingsTheme 
   );
 }
 import { WorkspaceIssue, OpenWorkspaceIssue } from './client/workspace-issue';
+import { WorkspaceTools } from './client/workspace-tools';
 import { MappingSettings } from './client/mappings';
 import type {
   PluginClientContext,
@@ -81,6 +82,12 @@ export default function contribute(client: PluginClientContext) {
     title: 'Jira connection',
     icon: 'Settings',
     Component: scoped(ConnectionSettings),
+  });
+  client.addSettingsScreen({
+    id: 'workspace-tools',
+    title: 'Workspace tools',
+    icon: 'SlidersHorizontal',
+    Component: scoped((props: PluginSurfaceProps) => <WorkspaceTools {...props} inSettingsTab />),
   });
   client.addCommandCenterItem({
     id: 'open',

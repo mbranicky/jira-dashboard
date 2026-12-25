@@ -98,6 +98,7 @@ export const mappingSchema = z
     autoUpdateJira: z.boolean().default(true),
     labelIssueType: z.boolean().default(true),
     reviewOnCompletion: z.boolean().optional(),
+    preferred: z.boolean().optional(),
   })
   .overwrite((item) => {
     // Paseo validates parsed settings as JSON; cleared optional keys must be absent.
@@ -111,6 +112,7 @@ export const mappingsSchema = z
   .object({ items: z.array(mappingSchema).default([]) })
   .superRefine((value, ctx) => {
     const keys = new Set<string>();
+    const preferred = new Set<string>();
     value.items.forEach((item, index) => {
       if (keys.has(`${item.jiraProjectKey}:${item.paseoProjectId}`))
         ctx.addIssue({
@@ -118,6 +120,15 @@ export const mappingsSchema = z
           path: ['items', index, 'paseoProjectId'],
           message: 'This destination is already mapped to this Jira project.',
         });
+      if (item.preferred) {
+        if (preferred.has(item.jiraProjectKey))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['items', index, 'paseoProjectId'],
+            message: 'Choose only one preferred destination for this Jira project.',
+          });
+        preferred.add(item.jiraProjectKey);
+      }
       keys.add(`${item.jiraProjectKey}:${item.paseoProjectId}`);
     });
   });

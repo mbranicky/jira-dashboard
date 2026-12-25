@@ -307,12 +307,21 @@ export function ConnectionCheckResult({
             {transport === 'rest' && showScopes ? (
               <View style={{ gap: 6, paddingVertical: 4 }}>
                 <Text style={{ color: c.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
-                  These 11 scopes extend the previous 27 to 38. Keep the four extra scopes for
-                  worklogs if you use them. Creating a related issue also needs issue links. Editing
-                  your own comments requires the permission lookup. This list describes
-                  requirements. It cannot confirm your token’s write scopes.
+                  These 11 additions bring the original 27 scopes to 38. Add four for worklogs and
+                  two for story point discovery if the board does not identify its field. The read
+                  check cannot confirm write scopes.
                 </Text>
-                {tokenScopeGuide.map(([name, ...scopes]) => (
+                {[
+                  ...tokenScopeGuide,
+                  [
+                    'Worklogs',
+                    'read:issue-worklog.property:jira',
+                    'read:issue-worklog:jira',
+                    'write:issue-worklog.property:jira',
+                    'write:issue-worklog:jira',
+                  ],
+                  ['Story point lookup', 'read:field:jira', 'read:project-category:jira'],
+                ].map(([name, ...scopes]) => (
                   <View
                     key={name}
                     style={{ flexDirection: gridWidth >= 600 ? 'row' : 'column', gap: 2 }}

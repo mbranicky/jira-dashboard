@@ -73,10 +73,12 @@ for (const transport of ['rest', 'twg', 'mcp'] as const) {
           calls.push('move');
         },
       }) as any;
-    const result = await availableMoves(config, 'TEST-1', 1, [first, second], read, session);
+    const destinations = [first, { ...second, preferred: true }];
+    await assert.rejects(validateWork(config, destinations, 'TEST-1', 1, read), /Choose/);
+    const result = await availableMoves(config, 'TEST-1', 1, destinations, read, session);
     assert.deepEqual(result.options[0].destinations, [
       { projectId: 'app', name: 'App' },
-      { projectId: 'qa', name: 'Tests' },
+      { projectId: 'qa', name: 'Tests', preferred: true },
     ]);
     const start = async () => {
       calls.push('start');
@@ -135,7 +137,7 @@ for (const transport of ['rest', 'twg', 'mcp'] as const) {
       config,
       'TEST-1',
       1,
-      [first, second],
+      [first, { ...second, preferred: true }],
       read,
       session,
       async () => true,

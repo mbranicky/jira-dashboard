@@ -157,7 +157,21 @@ function MappingEditor({
   function update(index: number, patch: Partial<Mapping>) {
     clearSaved();
     setMessage('');
-    setItems(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+    setItems(
+      items.map((item, i) => {
+        if (i === index)
+          return {
+            ...item,
+            ...patch,
+            ...(patch.paseoProjectId !== undefined && patch.paseoProjectId !== item.paseoProjectId
+              ? { preferred: undefined }
+              : {}),
+          };
+        if (patch.preferred && item.jiraProjectKey === items[index].jiraProjectKey)
+          return { ...item, preferred: undefined };
+        return item;
+      }),
+    );
   }
   function button(label: string, onPress: () => void, disabled = false) {
     return (
@@ -190,7 +204,7 @@ function MappingEditor({
     if (group) group.push(index);
     else groups.push([index]);
   });
-  function addDestination(key = '') {
+  function addDestination(key = '', source?: Mapping) {
     clearSaved();
     setMessage('');
     setExpanded((values) => [...values, true]);
@@ -201,11 +215,13 @@ function MappingEditor({
         name: '',
         jiraProjectKey: key,
         paseoProjectId: '',
-        entrySkill: '',
-        provider: '',
-        model: '',
+        entrySkill: source?.entrySkill ?? '',
+        provider: source?.provider ?? '',
+        model: source?.model ?? '',
+        modeId: source?.modeId,
+        isolation: source?.isolation,
         autoUpdateJira: true,
-        labelIssueType: true,
+        labelIssueType: source?.labelIssueType ?? true,
       },
     ]);
   }
@@ -269,6 +285,7 @@ function MappingEditor({
                       ? {
                           ...item,
                           jiraProjectKey: key.toUpperCase(),
+                          preferred: undefined,
                           startWorkStatusId: undefined,
                           startWorkColumn: undefined,
                         }
@@ -329,6 +346,9 @@ function MappingEditor({
                         .join(' · ')}
                     </Text>
                   </View>
+                  {item.preferred && indices.length > 1 ? (
+                    <Text style={{ fontSize: 12, color: theme.colors.accent }}>Preferred</Text>
+                  ) : null}
                   <Icon
                     name={expanded[index] ? 'ChevronUp' : 'ChevronDown'}
                     size={20}
@@ -395,6 +415,28 @@ function MappingEditor({
                         onValueChange={(paseoProjectId) => update(index, { paseoProjectId })}
                       />
                     </View>
+                    {indices.length > 1 ? (
+                      <SettingsRow
+                        theme={theme}
+                        label="Preferred destination"
+                        hint="Preselect this project for new work on this host. You still confirm the choice."
+                      >
+                        <ThemedSwitch
+                          theme={theme}
+                          accessibilityLabel={`Prefer ${item.name || 'this destination'}`}
+                          value={!!item.preferred}
+                          disabled={
+                            !item.preferred &&
+                            !projects.data?.projects.some(
+                              (p) => p.projectId === item.paseoProjectId,
+                            )
+                          }
+                          onValueChange={(enabled) =>
+                            update(index, { preferred: enabled || undefined })
+                          }
+                        />
+                      </SettingsRow>
+                    ) : null}
                     <View style={{ gap: 8, paddingTop: 8 }}>
                       <Text style={text}>Entry skill (optional)</Text>
                       <TextInput
@@ -484,10 +526,34 @@ function MappingEditor({
                       theme={theme}
                       compact={layout.compact}
                     />
-                    <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+                    <View
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: 4,
+                      }}
+                    >
+                      <Action
+                        theme={theme}
+                        icon="Copy"
+                        label="Duplicate"
+                        flushLeft
+                        disabled={!item.jiraProjectKey}
+                        onPress={() => addDestination(item.jiraProjectKey, item)}
+                      />
                       {button('Remove', () => {
                         clearSaved();
-                        setItems(items.filter((_, i) => i !== index));
+                        setItems(
+                          items
+                            .filter((_, i) => i !== index)
+                            .map((other) =>
+                              indices.length === 2 && other.jiraProjectKey === item.jiraProjectKey
+                                ? { ...other, preferred: undefined }
+                                : other,
+                            ),
+                        );
                         setExpanded((values) => values.filter((_, i) => i !== index));
                         setSubmitted((values) => values.filter((_, i) => i !== index));
                         setMessage('');
@@ -556,6 +622,21 @@ function MappingEditor({
             if (!parsed.success) {
               const invalid = new Set(parsed.error.issues.map((issue) => Number(issue.path[1])));
               setExpanded((values) => items.map((_, index) => values[index] || invalid.has(index)));
+              return;
+            }
+            // Allow unrelated edits to legacy mappings, but never save a new unresolved project.
+            const missing = parsed.data.items.some(
+              (m) =>
+                !projects.data?.projects.some((p) => p.projectId === m.paseoProjectId) &&
+                !baseline.some(
+                  (b) =>
+                    b.jiraProjectKey === m.jiraProjectKey &&
+                    b.paseoProjectId === m.paseoProjectId &&
+                    (!m.preferred || b.preferred),
+                ),
+            );
+            if (missing) {
+              setMessage('Refresh projects and choose an available destination.');
               return;
             }
             void save(parsed.data.items)

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 // npm is npm.cmd on Windows, which Node cannot launch without a shell; the command line is constant.
@@ -29,7 +29,22 @@ assert(
 );
 for (const asset of [manifest.icon, ...(manifest.media ?? [])])
   assert(files.includes(asset), `Missing manifest asset: ${asset}`);
+// Keep the full visual tour available offline, including screenshots outside the listing.
+const screenshots = readdirSync('assets')
+  .filter((name) => name.endsWith('.png') && name !== 'icon.png')
+  .map((name) => 'assets/' + name);
+const tour = readFileSync('docs/VISUAL_TOUR.md', 'utf8');
+const references = (text) =>
+  [...text.matchAll(/\((?:\.\.\/)?(assets\/[\w-]+\.png)\)/g)].map((m) => m[1]);
+assert.deepEqual(
+  [...new Set(references(tour))].sort(),
+  screenshots.sort(),
+  'Update the visual tour for the current screenshots',
+);
+for (const asset of [...screenshots, ...references(readFileSync('README.md', 'utf8'))])
+  assert(files.includes(asset), 'Missing screenshot in package: ' + asset);
 for (const required of [
+  'docs/VISUAL_TOUR.md',
   'assets/icon.png',
   'LICENSE',
   'README.md',

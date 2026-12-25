@@ -121,6 +121,7 @@ import {
 import { readBacklog } from './shared/backlog';
 import { planningReader } from './server/backlog';
 import { fetchBoard } from './server/jira';
+import { registerNotifications } from './server/notifications';
 export default function contribute(server: PluginServerContext) {
   const mcp = mcpSettings();
   const mcpFiles = mcpContent();
@@ -156,6 +157,7 @@ export default function contribute(server: PluginServerContext) {
   const previews = browserPreviews();
   server.registerSettings(dashboardPreferences);
   const settings = server.registerSettings(connection);
+  const notifications = registerNotifications(server, settings);
   const projectMappings = server.registerSettings(mappings);
   let operations: ReturnType<typeof createOperations> | undefined;
   const queue = (paseo: import('@getpaseo/client').PaseoApi) =>
@@ -390,7 +392,7 @@ export default function contribute(server: PluginServerContext) {
           : fetchBoard,
       projectId,
     );
-    return { config: current.values, mapping, issue };
+    return { config: current.values, mapping, issue, revision: current.revision };
   }
   server.handle(projectStatuses, async ({ projectKey, refresh }) => {
     const current = await settings.read();
@@ -653,6 +655,13 @@ export default function contribute(server: PluginServerContext) {
                 undefined,
                 undefined,
                 available.issue.type,
+                (link) =>
+                  notifications.observe(
+                    scope.revision,
+                    input.sprintId,
+                    { [input.key]: link },
+                    true,
+                  ),
               ),
           );
           return {
@@ -682,8 +691,10 @@ export default function contribute(server: PluginServerContext) {
     return prepareIssueBranches(paseo, mapping, key);
   });
   server.handle(startWork, async ({ key, sprintId, selection, projectId }, { paseo }) => {
-    const { config, mapping, issue } = await context(key, sprintId, projectId);
-    return startIssue(paseo, config, mapping, key, selection, undefined, issue.type);
+    const { config, mapping, issue, revision } = await context(key, sprintId, projectId);
+    return startIssue(paseo, config, mapping, key, selection, undefined, issue.type, (link) =>
+      notifications.observe(revision, sprintId, { [key]: link }, true),
+    );
   });
   server.handle(readIssueDetails, async ({ key, sprintId }) => {
     const current = await settings.read();
@@ -1038,6 +1049,8 @@ export default function contribute(server: PluginServerContext) {
       current.values,
       board.issues.map((issue) => issue.key),
     );
+    if (board.selectedSprintId)
+      notifications.observe(current.revision, board.selectedSprintId, workspaceLinks.links);
     return {
       ...board,
       ...(workspaceLinks.workspaceWarning
@@ -1158,6 +1171,7 @@ export default function contribute(server: PluginServerContext) {
     previews.load(await attachmentContext(key), key, id, token),
   );
   return async () => {
+    notifications.close();
     await operations?.close();
     mcpFiles.close();
     mcp.close();
