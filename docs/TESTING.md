@@ -2,7 +2,7 @@
 
 ## Workspace preferences for 2.2.0
 
-Run `node --import tsx --test tests/settings-transfer.test.ts tests/notifications.test.ts tests/multiple-mappings.test.ts` and `npm run test:ui -- --spec cypress/component/workspace-tools.cy.tsx,cypress/component/multiple-mappings.cy.tsx`. See [capture instructions](https://github.com/mbranicky/jira-dashboard/blob/main/assets/README.md) for the visual tour.
+Run `node --import tsx --test tests/settings-transfer.test.ts tests/notifications.test.ts tests/multiple-mappings.test.ts` and `npm run test:ui -- --spec cypress/component/workspace-tools.cy.tsx,cypress/component/multiple-mappings.cy.tsx`. See [capture instructions](https://github.com/mbranicky/jira-dashboard/blob/v2.2.0/assets/README.md) for the visual tour.
 
 On a separate host with fictional projects, duplicate a mapping and verify that a missing or duplicate project prevents saving. Set a preference and check that Start work still offers the alternatives. Cancel before creating anything. Export each section and check the preview on a second host. Try a missing project, duplicate entry, unsupported version and wrong site. Compare Merge and Replace counts before applying. Leave the live host unchanged.
 

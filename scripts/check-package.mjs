@@ -35,7 +35,15 @@ const screenshots = readdirSync('assets')
   .map((name) => 'assets/' + name);
 const tour = readFileSync('docs/VISUAL_TOUR.md', 'utf8');
 const references = (text) =>
-  [...text.matchAll(/\((?:\.\.\/)?(assets\/[\w-]+\.png)\)/g)].map((m) => m[1]);
+  [...text.matchAll(/\(([^()\s]*?)(assets\/[\w-]+\.png)\)/g)].map(([, prefix, asset]) => {
+    if (prefix && prefix !== '../')
+      assert.equal(
+        prefix,
+        `https://raw.githubusercontent.com/mbranicky/jira-dashboard/v${pack.version}/`,
+        'README screenshots must point to the matching release',
+      );
+    return asset;
+  });
 assert.deepEqual(
   [...new Set(references(tour))].sort(),
   screenshots.sort(),
