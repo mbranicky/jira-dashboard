@@ -519,14 +519,16 @@ export function OperationsMenu({ theme, site }: { theme: SettingsTheme; site: st
                 <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12 }}>
                   {operationLabel(receipt)}
                 </Text>
-                <IconAction
-                  dense
-                  theme={theme}
-                  role="link"
-                  label={`Open ${receipt.issueKey} in Jira`}
-                  icon="ExternalLink"
-                  onPress={() => void openExternal(`${site}/browse/${receipt.issueKey}`)}
-                />
+                {operationLink(receipt) ? (
+                  <IconAction
+                    dense
+                    theme={theme}
+                    role="link"
+                    label={`Open ${operationLink(receipt)} in Jira`}
+                    icon="ExternalLink"
+                    onPress={() => void openExternal(`${site}/browse/${operationLink(receipt)}`)}
+                  />
+                ) : null}
               </View>
               {receipt.code || receipt.state !== 'confirmed' ? (
                 <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
@@ -551,4 +553,10 @@ export function OperationsMenu({ theme, site }: { theme: SettingsTheme; site: st
       ) : null}
     </OverlayMenu>
   );
+}
+
+function operationLink(receipt: OperationReceipt) {
+  return receipt.kind === 'create' && !receipt.issueKey.includes('-')
+    ? receipt.resultId
+    : receipt.issueKey;
 }

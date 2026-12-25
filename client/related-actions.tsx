@@ -1,9 +1,24 @@
-import { useState, useEffect } from 'react';
-import { Text, View } from 'react-native';
+import {
+  CreationFields,
+  CreateFieldEditor,
+  FieldPair,
+  ProjectPicker,
+  sprintOptions,
+} from './create-fields';
+import type { Board } from '../shared/contracts';
+import { useState, useEffect, type ReactNode } from 'react';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { useRpc } from '@getpaseo/plugin/client';
 import { useQuery } from '@tanstack/react-query';
 import { searchIssues } from '../shared/issue-search';
-import { projectKey, type Relation, type Change } from '../shared/issue-actions';
+import {
+  validCreateValue,
+  type CreateField,
+  type CreateValues,
+  projectKey,
+  type Relation,
+  type Change,
+} from '../shared/issue-actions';
 import { type OperationScope, operationMessage } from '../shared/operations';
 import {
   type Context,
@@ -21,7 +36,10 @@ import { type } from './design';
 
 type Props = {
   ctx: Context;
-  mode: 'link' | 'create' | 'subtask';
+  mode: 'link' | 'create' | 'subtask' | 'standalone';
+  suggestions?: string[];
+  sprints?: Board['sprints'];
+  afterCreate?: (key: string) => ReactNode;
   close: () => void;
   inspect: (key: string) => void;
 };
@@ -98,18 +116,33 @@ function Target({
   );
 }
 const relationKey = (r: Relation) => r.id + '-' + r.direction;
-export function RelatedAction({ ctx, mode, close, inspect }: Props) {
+export function RelatedAction({
+  ctx: source,
+  mode,
+  close,
+  inspect,
+  suggestions = [],
+  sprints = [],
+  afterCreate,
+}: Props) {
+  const standalone = mode === 'standalone';
+  const [project, setProject] = useState(standalone ? '' : source.issueKey.split('-')[0]),
+    debounced = useDelayed(project);
+  const ctx = standalone ? { ...source, issueKey: project } : source;
+  const wide = useWindowDimensions().width >= 620;
+  const [optional, setOptional] = useState(false),
+    [assignee, setAssignee] = useState('');
+
   const { theme, issueKey } = ctx,
     subtask = mode === 'subtask',
     create = mode !== 'link';
-  const [project, setProject] = useState(issueKey.split('-')[0]),
-    debounced = useDelayed(project);
+
   const [typeId, setType] = useState(''),
     [relationId, setRelation] = useState('');
   const [targetSummary, setTargetSummary] = useState('');
   const [summary, setSummary] = useState(''),
     [description, setDescription] = useState('');
-  const [values, setValues] = useState<Record<string, string>>({}),
+  const [values, setValues] = useState<CreateValues>({}),
     [target, setTarget] = useState(subtask ? issueKey : '');
   const [review, setReview] = useState<{
     change: Change;
@@ -127,19 +160,72 @@ export function RelatedAction({ ctx, mode, close, inspect }: Props) {
     { kind: 'create', project: debounced, typeId: selected?.id },
     create && valid && !!selected,
   );
-  const links = useInspect(ctx, { kind: 'link' }, !subtask);
+  const links = useInspect(ctx, { kind: 'link' }, !subtask && !standalone);
   const choices = links.data?.meta.relations ?? [],
     relation =
       choices.find((r) => relationKey(r) === relationId) ??
       (choices.length === 1 ? choices[0] : undefined);
-  const required = fields.data?.meta.fields ?? [];
+  const meta = valid && selected ? fields.data?.meta : undefined;
+  const all = sprintOptions(meta?.fields ?? [], sprints);
+  const required = all.filter((f) => f.required !== false);
+  const extra = all
+    .filter((f) => f.required === false && (f.kind !== 'sprint' || f.options.length))
+    .sort(
+      (a, b) =>
+        Number(a.id.startsWith('custom') && a.kind !== 'sprint') -
+        Number(b.id.startsWith('custom') && b.kind !== 'sprint'),
+    );
+  const showDescription = !standalone || meta?.descriptionAllowed !== false;
+  const body = showDescription ? description.trim() : '';
+  const [additional, setAdditional] = useState<string[]>([]);
+  const custom = extra.filter((f) => f.id.startsWith('customfield_') && f.kind !== 'sprint');
+  const more = extra.filter((f) => !custom.includes(f) || additional.includes(f.id));
+  const hidden = custom.filter((f) => !additional.includes(f.id));
+  const filled = extra.filter((f) => values[f.id]?.length);
+  function resetFields() {
+    setAdditional([]);
+    setValues({});
+    setAssignee('');
+    setOptional(false);
+  }
+  function chooseProject(value: string) {
+    const key = value.toUpperCase().trim();
+    if (key === project) return;
+    setProject(key);
+    setType('');
+    resetFields();
+  }
+  function editor(f: CreateField) {
+    return (
+      <CreateFieldEditor
+        key={f.id}
+        ctx={ctx}
+        project={project}
+        account={fields.data?.scope.accountId ?? ''}
+        searchable={!!meta?.searchAssignees}
+        assignee={assignee}
+        setAssignee={setAssignee}
+        field={f}
+        value={values[f.id]}
+        update={(v) =>
+          setValues((old) => {
+            const next = { ...old };
+            if (v.length) next[f.id] = v;
+            else delete next[f.id];
+            return next;
+          })
+        }
+      />
+    );
+  }
   const submit = useSubmit(ctx, create ? 'create' : 'link');
-  const queryError = [...(create ? [initial, fields] : []), ...(subtask ? [] : [links])].find(
-    (q) => q.error || q.data?.meta.unavailable,
-  );
+  const queryError = [
+    ...(create ? [initial, fields] : []),
+    ...(subtask || standalone ? [] : [links]),
+  ].find((q) => q.error || q.data?.meta.unavailable);
   const ready =
     !queryError &&
-    (subtask || !!relation) &&
+    (subtask || standalone || !!relation) &&
     (!create
       ? !!target
       : !!selected &&
@@ -148,32 +234,51 @@ export function RelatedAction({ ctx, mode, close, inspect }: Props) {
         !!summary.trim() &&
         (!subtask ||
           (target.split('-')[0] === project && /^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(target))) &&
-        required.every(
+        all.every(
           (f) =>
-            f.kind !== 'unsupported' &&
-            (f.id === 'description' ? description : values[f.id])?.trim() &&
-            (f.kind !== 'number' || Number.isFinite(Number(values[f.id]))),
-        ));
-  const action = !create ? 'Link issue' : subtask ? 'Create subtask' : 'Create related issue';
+            validCreateValue(f, f.id === 'description' ? body : values[f.id]) &&
+            (f.kind !== 'sprint' ||
+              (!values[f.id] && f.required === false) ||
+              f.options.some((o) => o.id === values[f.id])),
+        ) &&
+        Object.keys(values).every((id) => all.some((f) => f.id === id)));
+  const action = standalone
+    ? 'Create issue'
+    : !create
+      ? 'Link issue'
+      : subtask
+        ? 'Create subtask'
+        : 'Create related issue';
   function preview() {
     const scope = create ? fields.data?.scope : links.data?.scope;
     if (!scope || !ready) return;
     const items: [string, string][] = [];
     if (create) {
       items.push(['Project', project], ['Issue type', selected!.name], ['Summary', summary.trim()]);
-      if (description) items.push(['Description', description]);
-      for (const f of required)
-        if (f.id !== 'description')
-          items.push([f.name, f.options.find((o) => o.id === values[f.id])?.name ?? values[f.id]]);
+      if (body) items.push(['Description', body]);
+      for (const f of all) {
+        const value = values[f.id];
+        if (!value) continue;
+        const name = (v: string) => f.options.find((o) => o.id === v)?.name ?? v;
+        items.push([
+          f.name,
+          f.kind === 'assignee'
+            ? assignee
+            : Array.isArray(value)
+              ? value.map(name).join(', ')
+              : name(value),
+        ]);
+      }
     }
-    items.push(
-      subtask
-        ? ['Parent', target]
-        : [
-            'Relationship',
-            issueKey + ' ' + relation!.label + ' ' + (create ? 'the new issue' : target),
-          ],
-    );
+    if (!standalone)
+      items.push(
+        subtask
+          ? ['Parent', target]
+          : [
+              'Relationship',
+              issueKey + ' ' + relation!.label + ' ' + (create ? 'the new issue' : target),
+            ],
+      );
     if (!create) items.push([target, targetSummary]);
     const change: Change = create
       ? {
@@ -181,10 +286,14 @@ export function RelatedAction({ ctx, mode, close, inspect }: Props) {
           typeId: selected!.id,
           typeName: selected!.name,
           project,
-          summary,
-          description,
+          summary: summary.trim(),
+          description: body,
           values,
-          ...(subtask ? { parent: target } : { relation }),
+          ...(standalone
+            ? { standalone: true as const }
+            : subtask
+              ? { parent: target }
+              : { relation }),
         }
       : { kind: 'link', target, relation: relation! };
     setReview({ change, scope, items });
@@ -207,23 +316,28 @@ export function RelatedAction({ ctx, mode, close, inspect }: Props) {
         created
           ? 'Issue created'
           : review
-            ? 'Review ' + (create ? (subtask ? 'subtask' : 'related issue') : 'relationship')
+            ? standalone
+              ? 'Review issue'
+              : 'Review ' + (create ? (subtask ? 'subtask' : 'related issue') : 'relationship')
             : action
       }
       busy={submit.busy}
       close={close}
       footer={
         created ? (
-          <Action
-            theme={theme}
-            primary
-            label={'Open ' + created.key}
-            icon="ArrowUpRight"
-            onPress={() => {
-              close();
-              inspect(created.key);
-            }}
-          />
+          <>
+            {afterCreate?.(created.key)}
+            <Action
+              theme={theme}
+              primary
+              label={'Open ' + created.key}
+              icon="ArrowUpRight"
+              onPress={() => {
+                close();
+                inspect(created.key);
+              }}
+            />
+          </>
         ) : (
           <>
             <Action
@@ -262,31 +376,45 @@ export function RelatedAction({ ctx, mode, close, inspect }: Props) {
         <>
           {create ? (
             <>
-              <Input
-                theme={theme}
-                label="Project key"
-                value={project}
-                max={64}
-                update={(v) => {
-                  setProject(v.toUpperCase().trim());
-                  setType('');
-                  setValues({});
-                }}
-              />
-              {valid && types.length ? (
-                <ResponsiveSelect
-                  compact
-                  theme={theme}
-                  label="Issue type"
-                  value={selected?.id ?? ''}
-                  selectedLabel={selected?.name ?? 'Choose a type'}
-                  options={types.map((t) => ({ label: t.name, value: t.id }))}
-                  onValueChange={(v) => {
-                    setType(v);
-                    setValues({});
-                  }}
-                />
-              ) : valid && initial.isSuccess && !queryError ? (
+              <FieldPair>
+                {standalone ? (
+                  <ProjectPicker
+                    ctx={ctx}
+                    suggested={suggestions}
+                    value={project}
+                    update={chooseProject}
+                  />
+                ) : (
+                  <View style={{ flexGrow: 1, flexBasis: wide ? 0 : 'auto' }}>
+                    <Input
+                      theme={theme}
+                      label="Project key"
+                      value={project}
+                      max={64}
+                      update={chooseProject}
+                    />
+                  </View>
+                )}
+                <View style={{ flexGrow: 1, flexBasis: wide ? 0 : 'auto', minWidth: 0 }}>
+                  <ResponsiveSelect
+                    form
+                    theme={theme}
+                    label="Issue type"
+                    disabled={!valid || !types.length}
+                    value={selected?.id ?? ''}
+                    selectedLabel={
+                      selected?.name ?? (valid && initial.isFetching ? 'Loading…' : 'Choose a type')
+                    }
+                    options={types.map((t) => ({ label: t.name, value: t.id }))}
+                    onValueChange={(v) => {
+                      if (v === selected?.id) return;
+                      setType(v);
+                      resetFields();
+                    }}
+                  />
+                </View>
+              </FieldPair>
+              {valid && !types.length && initial.isSuccess && !queryError ? (
                 <Note theme={theme}>
                   No available {subtask ? 'subtask' : 'issue'} types in {project}
                 </Note>
@@ -294,56 +422,95 @@ export function RelatedAction({ ctx, mode, close, inspect }: Props) {
               <Input
                 theme={theme}
                 label="Summary"
+                wrap={!wide}
                 value={summary}
-                update={setSummary}
+                update={(v) => setSummary(v.replace(/[\n\r]+/g, ' '))}
                 placeholder="What needs to be done?"
               />
-              <Input
-                theme={theme}
-                label={
-                  required.some((f) => f.id === 'description')
-                    ? 'Description'
-                    : 'Description (optional)'
-                }
-                multi
-                value={description}
-                update={setDescription}
-              />
-              {required
-                .filter((f) => f.id !== 'description')
-                .map((f) => {
-                  const value = values[f.id] ?? '',
-                    update = (v: string) => setValues((old) => ({ ...old, [f.id]: v }));
-                  return f.kind === 'unsupported' ? (
-                    <Note theme={theme} key={f.id}>
-                      Create this in Jira to fill in {f.name}.
-                    </Note>
-                  ) : f.kind === 'option' ? (
-                    <ResponsiveSelect
-                      key={f.id}
+              {required.some((f) => f.id !== 'description') ? (
+                <CreationFields
+                  fields={required.filter((f) => f.id !== 'description')}
+                  render={editor}
+                />
+              ) : null}
+              {showDescription ? (
+                <Input
+                  theme={theme}
+                  label={
+                    required.some((f) => f.id === 'description')
+                      ? 'Description'
+                      : 'Description (optional)'
+                  }
+                  placeholder="Markdown supported"
+                  multi
+                  value={description}
+                  update={setDescription}
+                />
+              ) : null}
+              {standalone && meta?.searchAssignees === false ? (
+                <Note theme={theme}>
+                  TWG only reports custom requirements. If Jira requires a parent, choose More
+                  fields and enter its key.
+                </Note>
+              ) : null}
+              {extra.length ? (
+                <View
+                  style={{
+                    borderTopWidth: 1,
+                    borderColor: theme.colors.border,
+                    paddingTop: 8,
+                    gap: 8,
+                  }}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Action
                       theme={theme}
-                      compact
-                      label={f.name}
-                      value={value}
-                      selectedLabel={value ? undefined : 'Choose a value'}
-                      options={f.options.map((o) => ({ value: o.id, label: o.name }))}
-                      onValueChange={update}
+                      dense
+                      flushLeft
+                      icon={optional ? 'ChevronDown' : 'ChevronRight'}
+                      label="More fields"
+                      onPress={() => setOptional((v) => !v)}
                     />
-                  ) : (
-                    <Input
-                      key={f.id}
-                      theme={theme}
-                      label={f.name}
-                      value={value}
-                      update={update}
-                      placeholder={f.kind === 'number' ? 'Enter a number' : ''}
-                      max={2048}
-                    />
-                  );
-                })}
+                    {!optional ? (
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          ...type.meta,
+                          color: theme.colors.foregroundMuted,
+                          flex: 1,
+                          textAlign: 'right',
+                        }}
+                      >
+                        {filled.length
+                          ? filled.length + ' set'
+                          : more
+                              .slice(0, wide ? 3 : 2)
+                              .map((f) => f.name)
+                              .join(' · ')}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {optional ? (
+                    <>
+                      {more.length ? <CreationFields fields={more} render={editor} /> : null}
+                      {hidden.length ? (
+                        <ResponsiveSelect
+                          theme={theme}
+                          form
+                          label="Custom fields"
+                          value=""
+                          selectedLabel="Add a field"
+                          options={hidden.map((f) => ({ value: f.id, label: f.name }))}
+                          onValueChange={(v) => setAdditional((prev) => [...prev, v])}
+                        />
+                      ) : null}
+                    </>
+                  ) : null}
+                </View>
+              ) : null}
             </>
           ) : null}
-          {subtask ? (
+          {standalone ? null : subtask ? (
             <>
               <Input
                 theme={theme}

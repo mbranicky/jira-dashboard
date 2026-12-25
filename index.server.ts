@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { inspectAction, submitAction } from './shared/issue-actions';
+import { projectsForCreation, creationUsers } from './server/create-projects';
+import {
+  createProjects,
+  createAssignees,
+  inspectAction,
+  submitAction,
+} from './shared/issue-actions';
 import { inspect, prepareAction, type Services } from './server/issue-actions';
 import { actionTransport } from './server/action-transport';
 import { canEdit, commentPermissions } from './server/comment-edit';
@@ -828,6 +834,27 @@ export default function contribute(server: PluginServerContext) {
     };
     return { io, services };
   }
+  async function creationReader<T>(
+    revision: string,
+    paseo: import('@getpaseo/client').PaseoApi,
+    read: (io: Awaited<ReturnType<typeof actionTransport>>, boardId: number) => Promise<T>,
+  ) {
+    const { scope, config } = await operationContext(revision);
+    return queue(paseo).read(scope, async () => {
+      const io = await actionTransport(
+        config,
+        () => mcp.ensureConnection({ hostId: config.mcpHostId, site: scope.site }),
+        scope.accountId,
+      );
+      return read(io, parseBoardUrl(config.boardUrl).id);
+    });
+  }
+  server.handle(createProjects, ({ revision }, { paseo }) =>
+    creationReader(revision, paseo, projectsForCreation),
+  );
+  server.handle(createAssignees, ({ revision, project, query }, { paseo }) =>
+    creationReader(revision, paseo, (io) => creationUsers(io, project, query)),
+  );
   server.handle(inspectAction, async ({ revision, key, request }, { paseo }) => {
     const { scope, config } = await operationContext(revision);
     return queue(paseo).read(scope, async () => {

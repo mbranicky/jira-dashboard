@@ -15,7 +15,12 @@ type Reader = Pick<
   'verifiedBinding' | 'boardTools' | 'hasWriteAccess' | 'readContentTool' | 'writeJiraTool'
 >;
 type Params = Record<string, unknown>;
-type Call<T> = { rest: string; mcp: [T, ...Params[]]; twg: string[] };
+type Call<T> = {
+  rest: string;
+  mcp: [T, ...Params[]];
+  twg: string[];
+  boardProjects?: { boardId: number; start: number };
+};
 type Mutation = Call<McpWriteTool> & { body?: unknown; method?: 'POST' | 'PUT' | 'DELETE' };
 export interface ActionTransport {
   mode: 'rest' | 'twg' | 'mcp';
@@ -64,17 +69,19 @@ export function twgTransport(
   make = () => new TwgConnection(config.twgExecutable),
 ): ActionTransport {
   const target = { site: parseBoardUrl(config.boardUrl).site, profile: config.twgProfile };
-  async function run(args: string[]) {
+  async function run(args: string[], projects?: { boardId: number; start: number }) {
     const cli = make();
     try {
       await cli.requireProfileSupport();
-      const result = await cli.issueAction(target, args);
+      const result = projects
+        ? await cli.boardProjects(target, projects.boardId, projects.start)
+        : await cli.issueAction(target, args);
       const firstOption = args.findIndex((a) => a.startsWith('--'));
-      const command = [
-        'jira',
-        'workitem',
-        ...args.slice(0, firstOption < 0 ? args.length : firstOption),
-      ].join('.');
+      const command = projects
+        ? 'jira.board.projects.query'
+        : ['jira', 'workitem', ...args.slice(0, firstOption < 0 ? args.length : firstOption)].join(
+            '.',
+          );
       const parsed = z
         .object({
           apiVersion: z.literal('v2'),
@@ -95,10 +102,16 @@ export function twgTransport(
         })
         .parse(result);
       if (
-        parsed.pageInfo?.hasNextPage ||
+        (!projects && parsed.pageInfo?.hasNextPage) ||
         Object.values(parsed.meta?.acquisition ?? {}).some(Boolean)
       )
         throw Error('TWG returned incomplete results. Open Jira for the complete list.');
+      if (projects && parsed.pageInfo?.hasNextPage) {
+        const page = Array.isArray(parsed.data)
+          ? { values: parsed.data }
+          : z.record(z.string(), z.unknown()).parse(parsed.data);
+        return { ...page, isLast: false };
+      }
       return parsed.data;
     } finally {
       cli.close();
@@ -107,7 +120,7 @@ export function twgTransport(
   return {
     mode: 'twg',
     available: () => !!config.twgWrites,
-    read: ({ twg }) => run(twg),
+    read: ({ twg, boardProjects }) => run(twg, boardProjects),
     prepare: ({ twg }) => {
       assertTwgWrites(config);
       return () => run(twg);

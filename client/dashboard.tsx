@@ -1,3 +1,4 @@
+import { NewIssue } from './new-issue';
 import { BacklogList, BacklogDetails, useBacklog } from './backlog';
 import { Commands } from './commands';
 import { JiraSearch } from './jira-search';
@@ -899,6 +900,7 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
   const hiddenCount =
     selection?.keys.filter((key) => !visible.some((issue) => issue.key === key)).length ?? 0;
   const layoutInHeader = layout.compact && !inBacklog;
+  const HeaderAction = layout.compact && availableWidth < 336 ? IconAction : Action;
   const layoutMenu = !data ? null : inBacklog ? (
     <BacklogSortMenu
       theme={theme}
@@ -1293,15 +1295,34 @@ function DashboardBody({ host, theme, layout, navigation }: PluginScreenProps) {
             <View
               style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-end' }}
             >
+              {data && !twgReadOnly ? (
+                <NewIssue
+                  key={revision}
+                  hostId={host.id}
+                  revision={revision}
+                  theme={theme}
+                  board={data}
+                  navigation={navigation}
+                  compact={layout.compact}
+                  backlog={inBacklog}
+                  onStarted={afterStart}
+                  mapped={
+                    projectMappings.status === 'ready'
+                      ? projectMappings.values.items.map((m) => m.jiraProjectKey)
+                      : []
+                  }
+                  visible={list.map((i) => i.key.split('-')[0])}
+                />
+              ) : null}
               {layoutInHeader ? layoutMenu : null}
-              <Action
+              <HeaderAction
                 theme={theme}
                 icon="RefreshCw"
                 label={refreshing ? 'Refreshing…' : 'Refresh'}
                 disabled={refreshing || !configured}
                 onPress={refresh}
               />
-              <Action
+              <HeaderAction
                 theme={theme}
                 icon="Settings2"
                 label="Settings"

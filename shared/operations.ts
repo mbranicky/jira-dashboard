@@ -27,11 +27,12 @@ export const operationScope = z.object({
   accountId: z.string().min(1),
   revision: z.string().min(1),
 });
-export const operationReceipt = z.object({
+const receiptFields = z.object({
   id: z.string().uuid(),
   batchId: z.string().uuid().optional(),
   connectionRevision: z.string().optional(),
-  issueKey: z.string().regex(/^[A-Z][A-Z0-9_]*-[1-9]\d*$/),
+  // Standalone create has no source issue. Serialize it by project until Jira returns a key.
+  issueKey: z.string().regex(/^[A-Z][A-Z0-9_]*(?:-[1-9]\d*)?$/),
   kind: operationKind,
   state: operationState,
   createdAt: z.number(),
@@ -59,6 +60,9 @@ export const operationReceipt = z.object({
   observation: z.object({ statusId: z.string(), at: z.number() }).optional(),
   boardObservedAt: z.number().optional(),
 });
+const validTarget = (r: { kind: string; issueKey: string }) =>
+  r.issueKey.includes('-') || r.kind === 'create';
+export const operationReceipt = receiptFields.refine(validTarget);
 export const operationPause = z.object({
   reason: z.enum(['auth', 'rate-limit']),
   until: z.number().optional(),
@@ -98,13 +102,15 @@ export const reviewOperation = defineRpc({
 export const recoverOperation = defineRpc({
   name: 'operations.recover',
   input: context.extend({
-    receipt: operationReceipt.pick({
-      id: true,
-      issueKey: true,
-      kind: true,
-      sourceStatusId: true,
-      targetStatusId: true,
-    }),
+    receipt: receiptFields
+      .pick({
+        id: true,
+        issueKey: true,
+        kind: true,
+        sourceStatusId: true,
+        targetStatusId: true,
+      })
+      .refine(validTarget),
   }),
   output: operationReceipt,
 });

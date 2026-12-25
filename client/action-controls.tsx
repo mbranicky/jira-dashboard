@@ -123,6 +123,7 @@ export function Input({
   update,
   multi,
   placeholder,
+  wrap = false,
   max = 255,
 }: {
   theme: SettingsTheme;
@@ -131,6 +132,7 @@ export function Input({
   update: (v: string) => void;
   multi?: boolean;
   placeholder?: string;
+  wrap?: boolean;
   max?: number;
 }) {
   const height = useControlHeight();
@@ -142,13 +144,14 @@ export function Input({
         autoCapitalize="none"
         style={{
           ...fieldStyle(theme, height),
+          ...(wrap ? { minHeight: 56, maxHeight: 100, textAlignVertical: 'top' } : {}),
           ...(multi ? { minHeight: 96, maxHeight: 196, textAlignVertical: 'top' } : {}),
         }}
         placeholder={placeholder}
         placeholderTextColor={theme.colors.foregroundMuted}
         value={value}
         maxLength={multi ? 16000 : max}
-        multiline={multi}
+        multiline={multi || wrap}
         onChangeText={update}
       />
     </View>
@@ -196,6 +199,7 @@ export function Dialog({
     c = theme.colors,
     { width, height } = useWindowDimensions();
   const small = width < 560;
+  const standalone = !issueKey.includes('-');
   return (
     <Modal
       transparent
@@ -223,7 +227,7 @@ export function Dialog({
               style={{
                 backgroundColor: c.surface1,
                 width: '100%',
-                maxWidth: 520,
+                maxWidth: standalone ? 600 : 520,
                 maxHeight: height - (small ? 32 : 64),
                 flexShrink: 1,
                 borderRadius: radii.overlay,
@@ -241,7 +245,9 @@ export function Dialog({
                 }}
               >
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={{ ...type.meta, color: c.foregroundMuted }}>{issueKey}</Text>
+                  {!standalone ? (
+                    <Text style={{ ...type.meta, color: c.foregroundMuted }}>{issueKey}</Text>
+                  ) : null}
                   <Text style={{ ...type.section, color: c.foreground, fontWeight: '600' }}>
                     {title}
                   </Text>
@@ -255,6 +261,7 @@ export function Dialog({
                 />
               </View>
               <ScrollView
+                key={title}
                 keyboardShouldPersistTaps="handled"
                 style={{ flexShrink: 1 }}
                 contentContainerStyle={{ padding: 16, gap: 12 }}

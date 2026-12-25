@@ -11,7 +11,7 @@ The [visual tour](../docs/VISUAL_TOUR.md) shows all 42 dark-theme screenshots. C
 Regenerate the captures from the repository root with this command.
 
 ```sh
-npm run test:ui -- --spec cypress/registry/listing.cy.tsx,cypress/component/productivity.cy.tsx,cypress/component/issue-actions.cy.tsx,cypress/component/backlog.cy.tsx,cypress/component/diagnostic-report.cy.tsx,cypress/component/workspace-tools.cy.tsx
+npm run test:ui -- --spec cypress/registry/listing.cy.tsx,cypress/component/productivity.cy.tsx,cypress/component/issue-actions.cy.tsx,cypress/component/new-issue.cy.tsx,cypress/component/backlog.cy.tsx,cypress/component/diagnostic-report.cy.tsx,cypress/component/workspace-tools.cy.tsx
 ```
 
 Strip the `registry-` and `testing-` filename prefixes for listing and productivity captures. The numbered issue action images correspond to the menu, creation form, creation review, subtask, link, comment, sprint, web links and watch status in the tour. Use the 850px diagnostic report and both workspace tools widths.

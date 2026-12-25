@@ -8,6 +8,8 @@ import type { SettingsTheme } from './settings-ui';
 
 type Props = {
   menuHeader?: ReactNode;
+  checkedValues?: string[];
+  form?: boolean;
   selectedLabel?: string;
   onClose?: () => void;
   theme: SettingsTheme;
@@ -29,6 +31,8 @@ export function ResponsiveSelect({
   disabled,
   onValueChange,
   menuHeader,
+  checkedValues,
+  form,
   selectedLabel,
   onClose,
 }: Props) {
@@ -36,7 +40,7 @@ export function ResponsiveSelect({
     [width, setWidth] = useState(0),
     [hover, setHover] = useState(false);
   const height = useControlHeight(inline, compact),
-    stacked = !inline && (compact || (width > 0 && width < 560)),
+    stacked = !inline && (form || compact || (width > 0 && width < 560)),
     c = theme.colors;
   const changeOpen = (next: boolean) => {
     setOpen(next);
@@ -53,7 +57,7 @@ export function ResponsiveSelect({
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
-        gap: 8,
+        gap: form ? 4 : 8,
         flexDirection: stacked ? 'column' : 'row',
         alignItems: stacked ? 'stretch' : 'center',
         minWidth: 0,
@@ -126,11 +130,13 @@ export function ResponsiveSelect({
                 key={option.value}
                 theme={theme}
                 label={option.label}
-                selected={value === option.value}
+                selected={
+                  checkedValues ? checkedValues.includes(option.value) : value === option.value
+                }
                 height={height}
                 onPress={() => {
                   onValueChange(option.value);
-                  changeOpen(false);
+                  if (!checkedValues) changeOpen(false);
                 }}
               />
             ))}

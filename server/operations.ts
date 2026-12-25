@@ -11,7 +11,7 @@ import {
 } from '../shared/operations';
 import { OperationFailure, OperationDeliveryFailure, transportPause } from './operation-errors';
 
-const storedReceipt = operationReceipt.extend({
+const storedReceipt = operationReceipt.safeExtend({
   scope: operationScope,
   fingerprint: z.string(),
   fieldTarget: z.object({ id: z.string(), review: z.string() }).optional(),

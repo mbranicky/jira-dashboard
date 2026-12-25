@@ -34,6 +34,10 @@ Select a row to inspect the issue. **Move to sprint** opens a review of the targ
 
 ## Issue actions
 
+Choose **Create issue** in the Sprint or Backlog header (**+** on narrow screens). Search for a project or enter its key, choose an issue type and complete the required fields. **More fields** includes optional Jira fields such as Assignee, Parent and Sprint when available. Choose **Review** to check the values, then **Create issue** to submit.
+
+Opening the form from a sprint does not automatically add the issue to that sprint. Open the returned key in Paseo even if the new issue falls outside your board filters. **Start work** is a separate choice for eligible issues assigned to you in the selected sprint.
+
 Open an issue on the board and choose **Issue actions** (•••) beside the pin.
 
 - **Create related issue** or **Create subtask** starts with the current project. Choose a Jira issue type, fill in the required fields and review the relationship or parent. Open the returned key in the plugin. If the link failed, use **Link issue** with that key to avoid creating a second issue.

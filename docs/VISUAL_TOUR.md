@@ -28,6 +28,12 @@ On a phone use **Sort backlog** beside Filters. **Jira order** restores the orig
 
 ## Issue actions
 
+Choose **Create issue** in the Sprint or Backlog header, or **+** on a phone. Choose the project and issue type to see Jira’s required fields. Expand **More fields** to set optional values such as the assignee or sprint, then select **Review** before creating the issue.
+
+| Desktop                                                                              | Phone                                                                      |
+| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| ![Bug form with Teams and Issue Scope side by side](../assets/new-issue-desktop.png) | ![Bug form with fields stacked on a phone](../assets/new-issue-mobile.png) |
+
 Open **Issue actions** beside the pin in issue details. The available choices depend on your connection and Jira permissions.
 
 ![Issue actions menu](../assets/issue-actions.png)
