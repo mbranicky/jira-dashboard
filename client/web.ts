@@ -31,7 +31,7 @@ declare const document: {
 };
 declare const btoa: (s: string) => string;
 declare const atob: (s: string) => string;
-declare const Blob: { new (parts: Uint8Array[], options: { type: string }): Blob };
+declare const Blob: { new (parts: (Uint8Array | string)[], options: { type: string }): Blob };
 declare const URL: { createObjectURL(blob: Blob): string; revokeObjectURL(url: string): void };
 export const canTransferFiles = Platform.OS === 'web';
 export function chooseAttachment(): Promise<LocalAttachment | undefined> {
@@ -60,7 +60,21 @@ export function saveAttachment(filename: string, parts: string[]) {
     const binary = atob(part);
     return Uint8Array.from(binary, (c) => c.charCodeAt(0));
   });
-  const url = URL.createObjectURL(new Blob(buffers, { type: 'application/octet-stream' }));
+  downloadBlob(filename, new Blob(buffers, { type: 'application/octet-stream' }));
+}
+export function saveJson(filename: string, raw: string) {
+  downloadBlob(filename, new Blob([raw], { type: 'application/json' }));
+}
+export async function readJsonFile(limit: number) {
+  const file = await chooseAttachment();
+  if (!file) return;
+  if (file.size > limit) throw Error('Choose a JSON file smaller than 512 KB.');
+  return new TextDecoder('utf-8', { fatal: true }).decode(
+    await file.slice(0, file.size).arrayBuffer(),
+  );
+}
+function downloadBlob(filename: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;

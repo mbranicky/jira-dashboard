@@ -129,6 +129,8 @@ for (const width of [320, 390, 850]) {
     cy.contains('read:board-scope:jira-software').should('be.visible');
     cy.contains('write:board-scope:jira-software').should('exist');
     cy.document().then((doc) => expect(doc.documentElement.scrollWidth).to.be.at.most(width));
+    cy.contains('read:project-category:jira').should('exist');
+    cy.contains('write:issue-worklog.property:jira').should('exist');
     cy.contains('Hide token scopes').click();
     cy.contains('write:sprint:jira-software').should('not.exist');
   });

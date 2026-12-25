@@ -45,6 +45,7 @@ export async function availableMoves(
               destinations: destinations.map((mapping) => ({
                 projectId: mapping.paseoProjectId,
                 name: mapping.name,
+                ...(mapping.preferred ? { preferred: true } : {}),
               })),
             }
           : {}),

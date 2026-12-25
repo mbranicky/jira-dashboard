@@ -72,11 +72,17 @@ const paseo = {
       projects: [
         {
           projectId: 'project-1',
+          projectKind: 'git',
           projectDisplayName: 'Example project',
           projectRootPath: '/example',
           cwd: '/example',
         },
-        { projectId: 'project-2', projectDisplayName: 'QA project', projectRootPath: '/qa' },
+        {
+          projectId: 'project-2',
+          projectKind: 'git',
+          projectDisplayName: 'QA project',
+          projectRootPath: '/qa',
+        },
       ],
     }),
   },

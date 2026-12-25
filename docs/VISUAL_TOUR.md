@@ -8,6 +8,56 @@ Read priorities, parent issues, release tags and workspace activity without leav
 
 ![A complete sprint board with seven fictional issues in the current dark theme](../assets/dashboard.png)
 
+## Explore the backlog
+
+Open the sprint picker and choose **Backlog** to see all issues you can access on this board, including unassigned work.
+
+![Backlog in the sprint picker](../assets/backlog-picker.png)
+
+The initial order follows Jira rank. Search and sort across pages without changing the rank or your sprint layout.
+
+![Ranked issues with status, priority, story points and assignee](../assets/ranked-backlog.png)
+
+Select a row to read its details or review a move into a sprint.
+
+![Backlog and issue details side by side](../assets/backlog-details.png)
+
+On a phone use **Sort backlog** beside Filters. **Jira order** restores the original ranking.
+
+![Mobile sorting with Recently updated selected](../assets/backlog-sort-mobile.png)
+
+## Issue actions
+
+Open **Issue actions** beside the pin in issue details. The available choices depend on your connection and Jira permissions.
+
+![Issue actions menu](../assets/issue-actions.png)
+
+**Create related issue** asks for the fields required by the target issue type. Review the direction of the link before creating the issue.
+
+![Create a test issue linked to the current issue](../assets/create-related-issue.png)
+
+![Review the new issue and blocking relationship](../assets/review-related-issue.png)
+
+For a subtask, check the parent. For two existing issues, choose **Link issue** and verify which issue blocks the other.
+
+![Review the parent of a new subtask](../assets/create-subtask.png)
+
+![Confirm that DEMO-123 blocks DEMO-141](../assets/link-issue.png)
+
+**Move to sprint or backlog** changes sprint membership. It keeps the issue’s status and workspace.
+
+![Moving work from the active sprint to a future sprint](../assets/move-sprint.png)
+
+In **Comments**, edit your own supported comments while keeping the original audience. In **Web links**, save a named HTTPS link to a build or document.
+
+![Editing your comment with its original audience](../assets/edit-comment.png)
+
+![Issue references with a new link ready to save](../assets/web-links.png)
+
+**Watch status** manages Jira updates for the connected account. Pins and Paseo agent notifications have separate controls.
+
+![Jira confirms a watch subscription](../assets/watch-issue.png)
+
 ## Organize your board
 
 Select **Board layout** to sort cards within each column. Here Done is collapsed and Priority puts urgent work first. Choose **Jira order** to restore the original order.
@@ -86,6 +136,8 @@ The blue workspace button keeps its navigation action while its icon changes wit
 
 ## One Jira project, several repositories
 
+Expand a destination and select **Duplicate** to copy the provider, model, mode, entry skill, isolation and labeling preference. Choose another project and name before saving. For a key with several projects, enable **Preferred destination** on one to preselect it whenever it is available. You can still pick another project.
+
 Keep destinations together in one mapping card. Each destination has its own Paseo project, agent preferences, entry skill and workspace isolation. Save becomes available only when settings change.
 
 ![Two destinations grouped under one fictional Jira project](../assets/mappings.png)
@@ -93,6 +145,20 @@ Keep destinations together in one mapping card. Each destination has its own Pas
 When starting work on an issue with several destinations, choose a project before branch selection and creation. Start work on move also asks for the eligible destination before confirmation. Existing linked workspaces open directly.
 
 ![Project chooser before starting work](../assets/project-chooser.png)
+
+## Workspace tools
+
+Open **Settings → Plugins → Jira Sprint Workspace → Workspace tools** or scroll below Project mappings in dashboard Settings.
+
+**Agent notifications** start off. Turn on **Needs input**, **Failed** or **Awaiting inspection** for linked agents on this host. Open the board after a plugin reload so Paseo can identify linked agents. Selecting a notification opens the agent. If notifications are unavailable, check the Attention inbox.
+
+![Host notification switches and import preview for a preferred QA project](../assets/workspace-tools.png)
+
+**Transfer settings** moves one section at a time. Export project mappings, saved boards or saved views as JSON. Treat the file as private because it can contain project names, skill names, searches and filters. It excludes connection credentials, notification preferences, drafts, pins and device layouts.
+
+Import on a host connected to the same Jira site. Select the local project if the original ID is unavailable. Check the provider, skill and start column before applying. **Merge** skips existing entries. **Replace** removes existing entries in the selected section for this site and applies the import. Save a backup first if you need to restore them.
+
+![Reviewing a project remapping on a phone](../assets/workspace-tools-mobile.png)
 
 ## Filters without moving the board
 
@@ -138,6 +204,10 @@ Drag an issue with an existing workspace into its next column without choosing a
 
 ## Connection diagnostics
 
-REST API, Teamwork Graph CLI and Atlassian MCP are supported. The example below shows MCP's read-only connection test. See [Getting started](GETTING_STARTED.md) for setup and [Jira setup](JIRA_SETUP.md) for authentication details.
+REST API, Teamwork Graph CLI and Atlassian MCP are supported. Both examples use read-only connection tests. See [Getting started](GETTING_STARTED.md) for setup and [Jira setup](JIRA_SETUP.md) for authentication details.
+
+The REST diagnostic report separates read checks from Jira grants. A grant alone cannot confirm the token’s write scopes. Use [the complete token checklist](JIRA_SETUP.md#all-44-scopes-in-alphabetical-order) if an action is missing.
+
+![REST checks with sample scope and permission results](../assets/issue-diagnostics.png)
 
 ![MCP connection settings with successful read-only diagnostics](../assets/settings.png)

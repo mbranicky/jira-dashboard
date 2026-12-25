@@ -16,7 +16,9 @@ const transitionOption = z.object({
 export const moveOption = transitionOption.partial({ statusName: true, fields: true }).extend({
   development: z.boolean(),
   existingWorkspace: z.boolean().optional(),
-  destinations: z.array(z.object({ projectId: z.string(), name: z.string() })).optional(),
+  destinations: z
+    .array(z.object({ projectId: z.string(), name: z.string(), preferred: z.boolean().optional() }))
+    .optional(),
 });
 export const readMoves = defineRpc({
   name: 'issue.moves',

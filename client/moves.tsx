@@ -28,7 +28,7 @@ type Option = {
   development: boolean;
   existingWorkspace?: boolean;
   required: string[];
-  destinations?: { projectId: string; name: string }[];
+  destinations?: { projectId: string; name: string; preferred?: boolean }[];
   fields?: TransitionField[];
 };
 type MoveContext = {

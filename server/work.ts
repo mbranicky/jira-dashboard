@@ -1,3 +1,4 @@
+import { resolveMappingProvider } from '../shared/mapping-provider';
 import { issueKeys } from '../shared/issue-detection';
 import { checkedOutBase, issueBranches, selectIssueBranch } from './issue-branches';
 import { createHash, randomUUID } from 'node:crypto';
@@ -93,6 +94,7 @@ export function startIssue(
   selection?: string,
   dependencies = { connectLocalHost, issueSession, issueBranches, checkedOutBase },
   issueType = '',
+  onLinked?: (link: { workspaceId: string; agentId: string }) => void,
 ) {
   const site = parseBoardUrl(config.boardUrl).site;
   const identity = workIdentity(site, key);
@@ -137,35 +139,7 @@ export function startIssue(
       if (!project) throw new Error('The mapped Paseo project is unavailable. Check Settings.');
       let configProvider = '';
       if (!state.agentId) {
-        if (!mapping.isolation) throw new Error('Choose workspace isolation in Settings.');
-        if (mapping.isolation === 'worktree' && project.projectKind !== 'git')
-          throw new Error(
-            'This Paseo project is not a Git repository. Choose project-directory isolation.',
-          );
-        const provider = mapping.provider.split('/')[0];
-        const models = await paseo.providers.listModels(provider, { cwd: project.projectRootPath });
-        if (models.error)
-          throw new Error(`Cannot load models for ${provider}. Check the provider in Paseo.`);
-        const selected =
-          mapping.model ||
-          mapping.provider.split('/').slice(1).join('/') ||
-          models.models?.find((m) => m.isDefault && m.isSelectable !== false)?.id;
-        if (!selected)
-          throw new Error(
-            'This provider has no advertised default model. Specify a model in the mapping.',
-          );
-        if (
-          !models.models?.some(
-            (m) => m.isSelectable !== false && (m.id === selected || m.aliases?.includes(selected)),
-          )
-        )
-          throw new Error('The configured model is unavailable. Check the mapping.');
-        if (mapping.modeId) {
-          const modes = await paseo.providers.listModes(provider, { cwd: project.projectRootPath });
-          if (modes.error || !modes.modes?.some((mode) => mode.id === mapping.modeId))
-            throw new Error('The configured agent mode is unavailable. Check the project mapping.');
-        }
-        configProvider = `${provider}/${selected}`;
+        configProvider = await resolveMappingProvider(paseo.providers, project, mapping);
       }
       if (state.agentId) {
         const existing = await paseo.agents.ref(state.agentId).refresh();
@@ -265,6 +239,7 @@ export function startIssue(
         state.agentId = agent.id;
         await save();
       }
+      onLinked?.({ workspaceId: state.workspaceId, agentId: state.agentId });
       const prompt = entryPrompt(mapping.entrySkill, key);
       let warning: string | undefined;
       if (prompt && !state.skillAttempted) {

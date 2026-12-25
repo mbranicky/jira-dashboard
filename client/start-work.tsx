@@ -281,6 +281,7 @@ export function StartWork({
                       choices={destinations.map((m) => ({
                         projectId: m.paseoProjectId,
                         name: m.name,
+                        preferred: m.preferred,
                       }))}
                       value={projectId}
                       onChange={setProjectId}
@@ -325,7 +326,7 @@ export function StartWork({
                       icon="ArrowRight"
                       primary
                       label="Continue"
-                      disabled={busy || !projectId}
+                      disabled={busy || !destinations.some((d) => d.paseoProjectId === projectId)}
                       onPress={() => {
                         setChoosingProject(false);
                         void prepareWork(projectId);

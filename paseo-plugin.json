@@ -12,11 +12,11 @@
   ],
   "media": [
     "assets/dashboard.png",
-    "assets/layout.png",
-    "assets/commands.png",
-    "assets/personal.png",
-    "assets/history.png",
+    "assets/ranked-backlog.png",
     "assets/details.png",
+    "assets/create-related-issue.png",
+    "assets/project-chooser.png",
+    "assets/workspace-tools.png",
     "assets/mobile.png"
   ]
 }
